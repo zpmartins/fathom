@@ -1,0 +1,64 @@
+# Names in the web UI: Fathom's sea theme, with the fleet map.
+# The format is in docs/architecture/configuration.md (Naming styles).
+title: Nautical
+hint: Expeditions of ships and crews, sailing for a destination; guilds
+picture: fleet-map
+
+# Screens
+today: Watch
+chat: Bridge
+knowledge: Logbook
+dashboard: Charts
+activity: Ship's log
+worklog: Captain's log
+settings: Engine room
+waiting: On deck
+meetings: Musters
+meeting: Muster
+decisions: Standing orders
+workflows: Passage plans
+approval_stop: Hold point
+offer_to_tools: Lend to other ships
+people: Ship's company
+graph: Star chart
+
+# Work
+initiative: Expedition
+initiatives: Expeditions
+platform: Ship
+platforms: Ships
+
+# Communities
+community: Guild
+communities: Guilds
+communities_hint: Guilds of hands from every ship, who gather on one craft
+host: Guildmaster
+members: Guild hands
+cadence: Gathers
+last_met: Last gathering
+
+# To-dos and people
+task: Duty
+tasks: Duties
+milestones: Ports of call
+next_milestone: Next port of call
+overview: The whole fleet
+goal: Destination
+team: Crew
+role: Rank
+owner: Hand on deck
+contacts: Crew aboard
+
+# Status words, by the value in the vault
+status:
+  green: Fair winds
+  amber: Choppy seas
+  red: Storm
+state:
+  not-started: In harbour
+  in-progress: Under sail
+  closed: Moored
+phase:
+  planned: Charted
+  active: At sea
+  closed: Home

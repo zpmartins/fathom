@@ -1,0 +1,19 @@
+services:
+  fathom:
+    build: .
+    volumes:
+      - ${FATHOM_VAULT_DIR:-${HOME}/Knowledge}:/vault
+      - ${FATHOM_HOME_DIR:-${HOME}/.fathom}:/fathom-home
+    user: "${FATHOM_UID:-1000}:${FATHOM_GID:-1000}"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    # Inside the container the web UI listens on all interfaces; the port is
+    # published on the host's localhost only.
+    command: ["serve", "--host", "0.0.0.0"]
+    ports:
+      - "127.0.0.1:${FATHOM_WEB_PORT:-8765}:8765"
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 5m
+    stdin_open: true
+    tty: true

@@ -1,0 +1,77 @@
+vault: ~/Knowledge                      # the vault folder (its own git repo)
+me: []                                  # the names you go by on to-dos, e.g. [Ana Silva, Ana]: the rest is "waiting on others"
+
+models:                                 # model profiles; `fathom setup` (or Settings → Keys & models) fills in main
+  main:  {provider: openai-compatible, model: ""}
+  # Any OpenAI-compatible server, the key by the NAME of a secret (fathom secret set NAME):
+  # main: {provider: openai-compatible, base_url: "https://llm.example.com/v1", model: my-model, api_key_env: MODEL_API_KEY}
+  # Or openai (OPENAI_API_KEY) or anthropic (ANTHROPIC_API_KEY), which need no base_url.
+  embedding: {provider: openai-compatible, base_url: "http://localhost:11434/v1", model: nomic-embed-text, kind: embedding}
+
+orchestrator:
+  model: main
+  agents_dirs: [agents]                   # your own agents, <Fathom home>/agents (built-ins are implicit; relative paths resolve against the Fathom home)
+
+search:
+  embedding_profile: embedding
+  chunk_chars: 2000
+
+routines:
+  daily-brief:   {schedule: "0 7 * * 1-5"}
+  weekly-review: {schedule: "0 16 * * 5"}
+
+mcp_server:
+  expose: [read, capture]               # read; capture (to-dos and notes into wiki/inbox.md); write (decisions, sources, tasks; each waits for your approval); agents (ask the assistant or an agent you offer, run a routine; inside fathom serve only)
+  http: {enabled: true, path: /mcp}
+
+web:
+  host: 127.0.0.1
+  port: 8765
+
+# Model cost: give a chat profile its price (US$ per million tokens, from your
+# provider's price page), e.g. price: {input: 3, output: 15}, then cap the month:
+# budget:
+#   monthly_usd: 50
+
+# See every agent run in LangSmith: off unless you turn it on, since it sends
+# prompts, replies and vault text there (content: false sends only the steps).
+# Set the key first: fathom secret set LANGSMITH_API_KEY. Or: fathom monitoring on.
+# tracing:
+#   enabled: true
+#   endpoint: "https://eu.api.smith.langchain.com"   # EU; default US
+#   project: fathom
+
+# Back the vault up to a private git repository (fathom serve pushes nightly;
+# never a force-push). Over HTTPS, keep the token in a secret: auth_env.
+# backup:
+#   remote: git@github.com:me/knowledge-backup.git
+#   schedule: "0 3 * * *"
+
+# A weekly "what changed" page in wiki/digests/ (no model is called), saved by
+# fathom serve, with a one-line notice when notify: is set. Or: fathom digest.
+# digest:
+#   enabled: true
+#   schedule: "0 8 * * 1"
+
+# The gardener: every night a tidy-up of the wiki (index lines, older facts
+# struck through, additions to AGENTS.md), proposed without a model and
+# applied only when you accept it in Waiting for you. Or: fathom garden run.
+# On by default; to change it:
+# gardener:
+#   enabled: true
+#   schedule: "30 2 * * *"
+#   notify: true
+
+# Theme pages in wiki/themes/: groups of pages that link to each other, from
+# the graph (no model), refreshed nightly. Or: fathom themes --write.
+# themes:
+#   enabled: true
+#   schedule: "15 2 * * *"
+
+# A notice a few minutes before each meeting on today's calendar, through
+# notify: (on by default, but nothing is sent until notify: has a url). The
+# notice only says a meeting is starting, unless details: true adds its title
+# and attendees. The prep itself is on the Today page, or: fathom prep.
+# prep:
+#   minutes_before: 10
+#   details: false

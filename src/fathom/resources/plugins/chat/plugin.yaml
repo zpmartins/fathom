@@ -1,0 +1,15 @@
+title: Chat (messages and channels)
+description: >
+  An agent for your team chat: finds what was said about a person, project or
+  decision, saves what matters, and drafts replies for you to review. It works
+  through whichever chat MCP server you connected.
+needs: an MCP server for your chat tool (Settings → MCP servers).
+settings:
+  server: {help: "The MCP server that reads your chats", kind: server}
+# Deny rules block; allow and ask rules are suggestions shown next to each tool
+# in Settings → MCP servers. Each MCP tool runs only by its own setting there.
+rules:
+  - {source: "mcp:{{server}}", tool: "*get*|*list*|*search*|*read*", decision: allow}
+  - {source: "mcp:{{server}}", tool: "*send*|*create*|*update*|*reply*|*add*|*post*", decision: ask}
+  - {source: "mcp:{{server}}", tool: "*delete*|*remove*", decision: deny}
+agents: [chat]

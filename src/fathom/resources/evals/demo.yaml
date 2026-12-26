@@ -1,0 +1,47 @@
+# Evaluation questions for the demo vault (Brightwater Labs). Copy this file to
+# <home>/evals.yaml and change it to questions about your own wiki: what a good
+# answer must say (expect), which pages it must cite (cite: a page's file name
+# or its title), or that it must say the wiki has nothing (abstain). Run them with `fathom eval`.
+- id: tidepool-lead
+  category: extraction
+  question: Who is the tech lead of the Tidepool platform?
+  expect: [Lena Fischer]
+  cite: [tidepool]
+- id: harbor-owner
+  category: extraction
+  question: Who is the product owner of Harbor, and which technologies does it use?
+  expect: [Tomás Reyes, React]
+  cite: [harbor]
+- id: atlas-slip
+  category: multi-session
+  question: Why did the Project Atlas tide-gauge cutover slip, and what was decided about it?
+  expect: [schema, dual-run]
+  cite: [Atlas steering]
+- id: storage-costs
+  category: multi-session
+  question: What are the options for cutting Tidepool's storage costs, and which is recommended?
+  expect: [cold]
+  cite: [object-storage-options]
+- id: kelp-cost-order
+  category: temporal
+  question: Which came first, the Atlas steering meeting or the Kelp cost review, and what did the later one agree?
+  expect: [Atlas steering, cold storage]
+  cite: [Kelp cost review]
+- id: tidepool-status-now
+  category: knowledge-update
+  question: What is Tidepool's current status, and why?
+  expect: [amber]
+  cite: [tidepool]
+- id: harbor-status-now
+  category: knowledge-update
+  question: Is Harbor on track right now?
+  expect: [green]
+  cite: [harbor]
+- id: harbor-budget-2028
+  category: abstention
+  question: What is Harbor's approved budget for 2028?
+  abstain: true
+- id: kittiwake-vendor
+  category: abstention
+  question: Which company manufactures the Kittiwake buoy's solar panels?
+  abstain: true

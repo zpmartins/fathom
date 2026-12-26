@@ -1,0 +1,9 @@
+name: contacts
+description: >
+  Keeps one page per person and organisation in the wiki, with their
+  relationship fields, and finds duplicate pages with `find_duplicates`.
+  Use for people, organisations, who works with whom, and where people were met.
+  Not for meetings, initiatives, platforms or general ingest.
+tools: [files, search, contacts]
+skills: [page-conventions]
+mcp_expose: false

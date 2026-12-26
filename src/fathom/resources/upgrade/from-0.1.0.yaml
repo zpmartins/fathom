@@ -1,0 +1,87 @@
+# What the integrations shipped in 0.1.0 did, so that a home that used them
+# keeps working (core/upgrade.py). Read only when config.yaml still names one
+# of these plugins; nothing else in Fathom names a service (ADR-0018). Remove
+# this file with core/upgrade.py once nobody upgrades from 0.1.0.
+#
+# plugin name -> the connections it stood for. {{setting}} is filled from the
+# plugin's old settings.
+microsoft-365:
+  mail:
+    server: mail
+    tool: list-mail-messages
+    args:
+      search: '"subject:{word} AND received>={since}"'
+      top: 50
+      select: id,subject,from,receivedDateTime,body,hasAttachments
+    items: value
+    id: id
+    subject: subject
+    from: from.emailAddress.address
+    received: receivedDateTime
+    body: body.content
+    has_attachments: hasAttachments
+    attachments:
+      tool: list-mail-attachments
+      args: {message-id: "{id}"}
+      items: value
+      id: id
+      name: name
+      size: size
+      inline: isInline
+      download: /me/messages/{id}/attachments/{attachment}/$value
+  calendar:
+    server: calendar
+    tool: create-calendar-event
+    args:
+      body:
+        subject: "{subject}"
+        start: {dateTime: "{start_utc}", timeZone: UTC}
+        end: {dateTime: "{end_utc}", timeZone: UTC}
+  downloads:
+    - server: mail
+      tool: download-bytes
+      arg: target
+      content: contentBytes
+      about: >-
+        A mail's attachment: /me/messages/{message-id}/attachments/{attachment-id}/$value
+        (list-mail-attachments gives the attachment ids and names).
+    - server: teams
+      tool: download-bytes
+      arg: target
+      content: contentBytes
+      about: >-
+        A picture or file pasted into a chat:
+        /chats/{chat-id}/messages/{message-id}/hostedContents/{content-id}/$value
+        (list-chat-message-hosted-contents gives the ids). Files shared as links
+        are not reached.
+  drafts: {chat_server: teams}
+atlassian-cloud:
+  issues:
+    server: atlassian
+    get:
+      tool: getJiraIssue
+      args: {cloudId: "{{cloud_id}}", issueIdOrKey: "{key}", fields: [summary, status]}
+      status: fields.status.name
+      category: fields.status.statusCategory.key
+    transitions:
+      tool: getTransitionsForJiraIssue
+      args: {cloudId: "{{cloud_id}}", issueIdOrKey: "{key}"}
+      items: transitions
+      id: id
+      name: name
+      category: to.statusCategory.key
+    transition:
+      tool: transitionJiraIssue
+      args: {cloudId: "{{cloud_id}}", issueIdOrKey: "{key}", transition: {id: "{transition}"}}
+    done: [done]
+  publish:
+    server: atlassian
+    space: "{{confluence_space}}"
+    create:
+      tool: createConfluencePage
+      args: {cloudId: "{{cloud_id}}", spaceId: "{space}", title: "{title}", body: "{body}", contentFormat: markdown}
+      id: id
+    update:
+      tool: updateConfluencePage
+      args: {cloudId: "{{cloud_id}}", pageId: "{page}", title: "{title}", body: "{body}", contentFormat: markdown}
+atlassian-server: {}

@@ -1,0 +1,10 @@
+name: platforms
+description: >
+  Keeps platform pages current: proposes a green, amber or red status from
+  evidence in the wiki, cites the sources in `## Status`, maintains the team,
+  technologies, repositories and links to other platforms, and checks the page
+  with `status_check`. Use for platform status, goals, team and design. Not for
+  initiative pages, meetings or general ingest.
+tools: [files, search, actions, portfolio, graph, contacts]
+skills: [page-conventions, platform-page]
+mcp_expose: false

@@ -1,0 +1,8 @@
+name: actions
+description: >
+  Keeps action items healthy: adds the stable `^a-<id>` to task lines that
+  lack one, lists open items, flags duplicates, overdue items and items with
+  no owner, and proposes closing items newer sources show are done. Ticks only
+  at the user's request. Not for processing meetings or managing contacts.
+tools: [files, search, actions]
+mcp_expose: false

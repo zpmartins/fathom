@@ -1,0 +1,7 @@
+name: {{name}}                     # lowercase, hyphens; must match the folder name
+description: >                     # the orchestrator routes on this text: say what it handles and what it doesn't
+  Describe when to use this agent.
+enabled: true
+tools: [files, search]             # files, search, save_source, lint, tools.py (loads this folder's tools.py)
+skills: [page-conventions]
+mcp_expose: false

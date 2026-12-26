@@ -1,0 +1,11 @@
+name: initiatives
+description: >
+  Keeps initiative status pages current: proposes a green, amber or red status
+  from evidence in the wiki, cites the sources in `## Status`, maintains the
+  platforms in scope (contacts, topics, state), and checks the page with
+  `status_check`. Use for initiative status, goals, objectives, milestones,
+  scope, risks, and tasks tagged with an initiative. Not for platform pages,
+  meetings, contacts or general ingest.
+tools: [files, search, actions, portfolio, graph]
+skills: [page-conventions, initiative-page]
+mcp_expose: false

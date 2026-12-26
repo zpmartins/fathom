@@ -1,0 +1,64 @@
+# Names in the web UI: The words the vault and the docs use. This file lists every word a style can set.
+# The format is in docs/architecture/configuration.md (Naming styles).
+title: Formal
+hint: Initiatives, platforms, communities, configuration
+picture: none
+
+# Screens
+today: Today
+chat: Chat
+knowledge: Knowledge
+dashboard: Dashboards
+activity: Activity
+worklog: Work log
+settings: Configuration
+waiting: Waiting for you
+meetings: Meetings
+meeting: Meeting
+decisions: Decision log
+workflows: Agent workflows
+approval_stop: Approval stop
+offer_to_tools: Expose over MCP
+people: People
+graph: Network
+
+# Work
+initiative: Initiative
+initiatives: Initiatives
+platform: Platform
+platforms: Platforms
+
+# Communities
+community: Community
+communities: Communities
+communities_hint: Communities of practice and cross-team forums that meet regularly on one subject
+host: Chair
+members: Members
+cadence: Cadence
+last_met: Last session
+
+# To-dos and people
+task: Task
+tasks: Tasks
+milestones: Milestones
+next_milestone: Next milestone
+overview: Portfolio
+goal: Goal
+team: Team
+role: Role
+owner: Owner
+contacts: Contacts
+
+# Status words, by the value in the vault
+status:
+  green: On track
+  amber: At risk
+  red: Off track
+state:
+  not-started: Not started
+  in-progress: In progress
+  closed: Closed
+phase:
+  planned: Planned
+  active: Active
+  closed: Closed

@@ -1,0 +1,10 @@
+name: librarian
+description: >
+  Maintains the knowledge wiki: ingests raw sources into linked wiki pages,
+  answers questions from the wiki with [[citations]], and runs lint health
+  checks (contradictions, stale claims, orphans, missing links, duplicates).
+  Default agent for general knowledge work. Not for meetings, action items,
+  contacts or corporate systems, which have their own agents.
+tools: [files, search, save_source, lint, claims, contacts]
+skills: [page-conventions, ingest, lint]
+mcp_expose: false

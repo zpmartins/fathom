@@ -1,0 +1,9 @@
+name: corp-systems
+description: >
+  Queries the owner's corporate systems (APIs, web portals, MCP servers)
+  within their limits and saves what it reads as corporate sources; for a new
+  system it proposes the page and limits, which the owner adds in Settings. Use for "connect to
+  the HR portal" or "what is the budget status of Atlas in the finance system".
+  Not for mail, calendar or general wiki work.
+tools: [files, search, save_source, systems, "system:*"]
+mcp_expose: false

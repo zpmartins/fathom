@@ -1,0 +1,161 @@
+/* Colour themes (Settings → Appearance). Ocean is the default and lives in
+   style.css; each theme here overrides the accent, the tints and the chart,
+   fleet map and graph colours. Every value is light-dark(light, dark), so one
+   block serves both modes: it follows the color-scheme that style.css sets for
+   light, dark or the system's choice. Imported after style.css, so it wins at
+   equal specificity. Keep the swatches in palette.ts in step. Status colours
+   (green, amber, red) and the chart status set stay the same in every theme so
+   they mean the same thing. A browser without light-dark() (before 2024)
+   skips this file and shows Ocean. */
+
+@supports (color: light-dark(#000, #fff)) {
+  :root[data-palette="forest"] {
+    --ink: light-dark(#18231b, #e2ebe3);
+    --muted: light-dark(#5f6d62, #93a596);
+    --line: light-dark(#d9e0d5, #26392b);
+    --paper: light-dark(#f3f4ec, #0c150f);
+    --card: light-dark(#ffffff, #132018);
+    --deep: light-dark(#1c3324, #09130c);
+    --tide: light-dark(#4a7424, #a5cf6a);
+    --tide-soft: light-dark(#e8f0dc, #26361a);
+    --input: light-dark(#ffffff, #0e1811);
+    --side: light-dark(#ebeee4, #0f1a12);
+    --code: light-dark(#eff1ea, #0b140e);
+    --on-tide: light-dark(#ffffff, #0d1505);
+    --user-bubble: light-dark(#1c3324, #2b4a2e);
+    --topbar-text: light-dark(#c3d4c6, #a4b8a6);
+
+    --viz-done: light-dark(#23866a, #4fc29a);
+    --viz-scope: light-dark(#c47a1f, #e0a050);
+    --viz-open: light-dark(#dbe2d6, #24382a);
+    --viz-grid: light-dark(#e6ebe3, #1d3123);
+    --viz-axis: light-dark(#c0c9bd, #3a5240);
+    --viz-empty: light-dark(#eef2ea, #162619);
+
+    --map-paper: light-dark(#eef0df, #0a130d);
+    --map-sea-deep: light-dark(#f3f6ef, #0d1d16);
+    --map-sea-edge: light-dark(#dcebe0, #11281e);
+    --map-shallow: light-dark(#c5dfcc, #173a2a);
+    --map-contour: light-dark(#6fa784, #2f6e4c);
+    --map-grid: light-dark(#d2e1d4, #15301f);
+    --map-rhumb: light-dark(#b6c9b9, #1c3a28);
+    --map-course: light-dark(#7b8f80, #5f7f68);
+    --map-track: light-dark(#2f6b3a, #8fd29a);
+
+    --g-initiative: light-dark(#4a7424, #a5cf6a);
+    --g-platform: light-dark(#1f6f8b, #5bb8d6);
+    --g-edge: light-dark(#c4cfc3, #2c4232);
+  }
+
+  :root[data-palette="sunset"] {
+    --ink: light-dark(#2a1a22, #f0e4ea);
+    --muted: light-dark(#76646d, #ad98a5);
+    --line: light-dark(#ead9d4, #3a2633);
+    --paper: light-dark(#faf3ee, #170f15);
+    --card: light-dark(#ffffff, #22161f);
+    --deep: light-dark(#3b1d33, #150a12);
+    --tide: light-dark(#b13f6a, #f08db0);
+    --tide-soft: light-dark(#f8e4ec, #43182c);
+    --input: light-dark(#ffffff, #1a1118);
+    --side: light-dark(#f3ebe6, #1c1219);
+    --code: light-dark(#f5eeea, #140c12);
+    --on-tide: light-dark(#ffffff, #2a0716);
+    --user-bubble: light-dark(#3b1d33, #5a2444);
+    --topbar-text: light-dark(#e0c7d3, #c9a9b9);
+
+    --viz-done: light-dark(#c2477a, #ef7fab);
+    --viz-scope: light-dark(#d2741e, #f0a24a);
+    --viz-open: light-dark(#ecdcd8, #3a2433);
+    --viz-grid: light-dark(#efe4e0, #2e1d29);
+    --viz-axis: light-dark(#d4c1bc, #523a4a);
+    --viz-empty: light-dark(#f5ece8, #241720);
+
+    --map-paper: light-dark(#f6e9dc, #150c11);
+    --map-sea-deep: light-dark(#fbf3ee, #1e1220);
+    --map-sea-edge: light-dark(#f5dfd6, #2a1628);
+    --map-shallow: light-dark(#f0cdc2, #3c1e34);
+    --map-contour: light-dark(#d08a86, #7a3f62);
+    --map-grid: light-dark(#ecd9d0, #2a1727);
+    --map-rhumb: light-dark(#dcc1b8, #361e33);
+    --map-course: light-dark(#a08a88, #8a6a7c);
+    --map-track: light-dark(#8c2f5a, #f3a3c3);
+
+    --g-initiative: light-dark(#b13f6a, #f08db0);
+    --g-person: light-dark(#1f6f8b, #5bb8d6);
+    --g-edge: light-dark(#ddc9c6, #3e2a38);
+  }
+
+  :root[data-palette="twilight"] {
+    --ink: light-dark(#1b1930, #e6e4f3);
+    --muted: light-dark(#67647e, #9d98b8);
+    --line: light-dark(#dcdae8, #2d2948);
+    --paper: light-dark(#f4f3f8, #100e1d);
+    --card: light-dark(#ffffff, #19162b);
+    --deep: light-dark(#231c45, #0c0a1a);
+    --tide: light-dark(#6a4fc0, #b4a2f2);
+    --tide-soft: light-dark(#ece8fa, #2b2453);
+    --input: light-dark(#ffffff, #131126);
+    --side: light-dark(#ecebf3, #141225);
+    --code: light-dark(#efeef5, #0e0c1b);
+    --on-tide: light-dark(#ffffff, #150e33);
+    --user-bubble: light-dark(#231c45, #3a2f72);
+    --topbar-text: light-dark(#cdc8ea, #aaa3cf);
+
+    --viz-done: light-dark(#6a52d6, #9d88f5);
+    --viz-scope: light-dark(#e07a3a, #ec8f52);
+    --viz-open: light-dark(#dedbeb, #2a2647);
+    --viz-grid: light-dark(#e8e6f1, #201d3a);
+    --viz-axis: light-dark(#c4c0d8, #423d66);
+    --viz-empty: light-dark(#efeef6, #1a1730);
+
+    --map-paper: light-dark(#ecebf3, #0b0a16);
+    --map-sea-deep: light-dark(#f5f4fa, #120f26);
+    --map-sea-edge: light-dark(#e2def2, #1a1536);
+    --map-shallow: light-dark(#d0caea, #251d4c);
+    --map-contour: light-dark(#8f84c8, #4c3f8f);
+    --map-grid: light-dark(#dcd8ec, #19163a);
+    --map-rhumb: light-dark(#c3bedb, #231e48);
+    --map-course: light-dark(#8a86a3, #6d6890);
+    --map-track: light-dark(#4b3699, #c1b3ff);
+
+    --g-initiative: light-dark(#6a4fc0, #b4a2f2);
+    --g-technology: light-dark(#1f6f8b, #5bb8d6);
+    --g-edge: light-dark(#cdc9df, #2f2a50);
+  }
+
+  :root[data-palette="graphite"] {
+    --ink: light-dark(#1b1d20, #e6e8eb);
+    --muted: light-dark(#686d73, #9aa0a7);
+    --line: light-dark(#dedfdf, #2c2f34);
+    --paper: light-dark(#f4f4f3, #111214);
+    --card: light-dark(#ffffff, #1a1c1f);
+    --deep: light-dark(#25292e, #0b0c0e);
+    --tide: light-dark(#4a5563, #c3cad3);
+    --tide-soft: light-dark(#e7e9ec, #2a2e34);
+    --input: light-dark(#ffffff, #141618);
+    --side: light-dark(#ececea, #151719);
+    --code: light-dark(#f0f0ef, #0f1012);
+    --on-tide: light-dark(#ffffff, #111316);
+    --user-bubble: light-dark(#25292e, #343a42);
+    --topbar-text: light-dark(#c9ced4, #a5abb2);
+
+    --viz-done: light-dark(#4b6584, #8fa6c2);
+    --viz-scope: light-dark(#d0743c, #e08a50);
+    --viz-open: light-dark(#dfe1e3, #2a2d32);
+    --viz-grid: light-dark(#e9eaeb, #222428);
+    --viz-axis: light-dark(#c6c9cc, #44484f);
+    --viz-empty: light-dark(#f0f0f1, #1c1e21);
+
+    --map-paper: light-dark(#ecebe7, #0c0d0f);
+    --map-sea-deep: light-dark(#f5f5f4, #14161a);
+    --map-sea-edge: light-dark(#e6e7e8, #1a1d22);
+    --map-shallow: light-dark(#d5d8dc, #23272e);
+    --map-contour: light-dark(#9aa1aa, #4a525c);
+    --map-grid: light-dark(#dfe1e3, #1c1f24);
+    --map-rhumb: light-dark(#c9cdd1, #262a30);
+    --map-course: light-dark(#8b9097, #6a7078);
+    --map-track: light-dark(#2f3a47, #d3d9e0);
+
+    --g-edge: light-dark(#cdd0d4, #33373d);
+  }
+}

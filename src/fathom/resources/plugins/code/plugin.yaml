@@ -1,0 +1,15 @@
+title: Source code (repositories as sources)
+description: >
+  Brings the code-analyst agent, which explains the repository and module
+  pages that `fathom code sync` writes from your local clones (what each part
+  does and how it fits the platform). Reading the repositories needs no
+  server: Fathom reads a local clone with git, read-only, and never writes to
+  it. Bind a clone with `fathom code add`.
+needs: git, and a local clone of each repository.
+setup: |
+  Bind each repository to its platform: `fathom code add ~/src/billing
+  --platform billing [--url https://github.com/acme/billing]`, then
+  `fathom code sync`. Add `--explain` to have the code-analyst agent write
+  the "What it does" sections (one model turn per sync).
+rules: []
+agents: [code-analyst]

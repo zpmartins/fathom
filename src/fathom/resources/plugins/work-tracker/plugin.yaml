@@ -1,0 +1,20 @@
+title: Issues and team wiki
+description: >
+  An agent for your issue tracker and your team's wiki: answers status
+  questions from issues, links them from your pages, and creates or updates
+  issues and pages when you ask. It works through whichever MCP servers you
+  connected; one server may do both.
+needs: an MCP server for your issue tracker, your team wiki or both (Settings → MCP servers).
+settings:
+  issues: {help: "The MCP server of your issue tracker", kind: server}
+  wiki: {help: "The MCP server of your team wiki (leave empty if you have none)", kind: server, optional: true}
+# Deny rules block; allow and ask rules are suggestions shown next to each tool
+# in Settings → MCP servers. Each MCP tool runs only by its own setting there.
+rules:
+  - {source: "mcp:{{issues}}", tool: "*get*|*search*|*list*|*lookup*|*fetch*|*read*", decision: allow}
+  - {source: "mcp:{{issues}}", tool: "*create*|*edit*|*update*|*add*|*transition*|*comment*|*link*|*upload*", decision: ask}
+  - {source: "mcp:{{issues}}", tool: "*delete*|*remove*", decision: deny}
+  - {source: "mcp:{{wiki}}", tool: "*get*|*search*|*list*|*lookup*|*fetch*|*read*", decision: allow}
+  - {source: "mcp:{{wiki}}", tool: "*create*|*edit*|*update*|*add*|*transition*|*comment*|*link*|*upload*", decision: ask}
+  - {source: "mcp:{{wiki}}", tool: "*delete*|*remove*", decision: deny}
+agents: [work-tracker]

@@ -1,0 +1,17 @@
+.superpowers/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.serena/
+web/node_modules/
+src/fathom/web/static/
+
+# web UI end-to-end checks (npm run e2e)
+web/e2e/.home/
+web/test-results/
+web/playwright-report/
+
+# results of the live checks (tests/live)
+live-results/

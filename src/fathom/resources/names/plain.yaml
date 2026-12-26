@@ -1,0 +1,64 @@
+# Names in the web UI: Everyday words; the default.
+# The format is in docs/architecture/configuration.md (Naming styles).
+title: Plain
+hint: Goals, projects, groups, settings
+picture: none
+
+# Screens
+today: Today
+chat: Chat
+knowledge: Notes
+dashboard: Progress
+activity: History
+worklog: Worklog
+settings: Settings
+waiting: Waiting for you
+meetings: Meetings
+meeting: Meeting
+decisions: Decisions
+workflows: Workflows
+approval_stop: Your check
+offer_to_tools: Offer to other tools
+people: People
+graph: Connections
+
+# Work
+initiative: Goal
+initiatives: Goals
+platform: Project
+platforms: Projects
+
+# Communities
+community: Group
+communities: Groups
+communities_hint: Groups that meet regularly on one subject, across teams
+host: Host
+members: Members
+cadence: Meets
+last_met: Last met
+
+# To-dos and people
+task: To-do
+tasks: To-dos
+milestones: Key dates
+next_milestone: Next key date
+overview: Everything
+goal: Aim
+team: Team
+role: Role
+owner: Who
+contacts: People
+
+# Status words, by the value in the vault
+status:
+  green: Going well
+  amber: Needs a look
+  red: In trouble
+state:
+  not-started: Not started
+  in-progress: In progress
+  closed: Done
+phase:
+  planned: Coming up
+  active: Underway
+  closed: Done

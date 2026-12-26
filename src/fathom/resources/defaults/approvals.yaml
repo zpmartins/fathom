@@ -1,0 +1,59 @@
+# Approval policy (F-013). decision: allow | ask | deny.
+# Most specific rule wins: tool > agent > when > source; ties: deny > ask > allow.
+# Built in, not editable here (agents never change Fathom's settings):
+# - writes to /vault/raw/ and /fathom/ are denied;
+# - agent writes, edits and deletes under /vault/wiki/systems/ are denied (a
+#   system page is a setting: add or change systems in Settings → Systems);
+# - any call that names the Fathom home, an agents folder or Fathom's own web
+#   server is denied.
+# MCP tools (source mcp:<server>) run only by their own setting, one per tool,
+# in Settings → MCP servers (or fathom mcp-servers set). A tool with no setting
+# asks. Rules here can still block an MCP tool (deny), but cannot let one run:
+# an allow rule for an MCP source is shown as a suggestion next to the tool.
+default: ask
+rules:
+  - {source: builtin, tool: "read_file|ls|glob|grep|search_wiki|related|graph_neighbors|lint_scan|claims_check|claims_as_of|code_status|code_read|code_analysis|list_actions|status_check|find_duplicates|meeting_gaps|read_transcript|system_check|list_systems|ask_user|task|write_todos", decision: allow}
+  - {source: builtin, tool: "write_file|edit_file|update_action|draft_reply|attach_file", decision: allow}
+  # A drafted agent waits for the owner's review (Settings → Agents); nothing is created.
+  - {source: builtin, tool: draft_agent, decision: allow}
+  # Vault control files: changing them changes how every agent behaves.
+  - {source: builtin, tool: "write_file|edit_file|delete", when: "path in ['/vault/AGENTS.md', '/vault/.gitignore', '/vault/.gitattributes']", decision: ask}
+  - {source: builtin, tool: delete, decision: ask}
+  - {source: builtin, tool: save_source, decision: allow}
+  # Working notes: the owner confirms each note itself (the note prompt), so no approval prompt.
+  - {source: builtin, tool: "working_notes|add_note|remove_note", decision: allow}
+  # Fathom's own MCP server (fathom mcp, /mcp in fathom serve): its read tools run
+  # for any client; every call is audited with the client's name.
+  - {source: fathom-mcp, tool: "search_knowledge|read_page|list_pages|related_pages|graph_neighbors|initiative_status|platform_status|community_status|list_actions|get_person|recent_activity", decision: allow}
+  - {source: fathom-mcp, tool: capture, decision: allow}  # adds to wiki/inbox.md only (when mcp_server.expose has capture)
+  # The write group (when mcp_server.expose has write): each call waits in
+  # Waiting for you until the owner approves it; the client asks approval_status.
+  - {source: fathom-mcp, tool: "add_decision|add_source|update_action", decision: ask}
+  - {source: fathom-mcp, tool: approval_status, decision: allow}
+  # The agents group (when mcp_server.expose has agents, inside fathom serve):
+  # a client asks the assistant or an agent you offer (mcp_expose: true), or
+  # runs a routine. Each is a model turn; the request counts as outside text,
+  # so anything that would send or change something outside the vault asks you.
+  - {source: fathom-mcp, tool: "ask|run_agent|run_routine|agent_status|agent_*", decision: allow}
+  # MCP servers. The allow and ask rules are suggestions shown next to each tool
+  # in Settings → MCP servers ("Use suggestions"); the deny rules block.
+  - {source: "mcp:mail", tool: "*search*|*get*|*list*", decision: allow}
+  - {source: "mcp:mail", tool: "*send*|*reply*|*forward*", decision: ask}
+  - {source: "mcp:mail", tool: "*trash*|*delete*", decision: deny}
+  - {source: "mcp:calendar", tool: "*get*|*list*|*search*", decision: allow}
+  - {source: "mcp:calendar", tool: "*create*|*update*|*delete*|*respond*", decision: ask}
+  # Corporate API systems: GET runs inside the system's limits; anything else asks.
+  # Calls outside a system's hosts, paths, methods or per-turn budget are raised
+  # to the page's over_limit (ask or deny) whatever these rules say.
+  - {source: "system:*", tool: http_request, when: "method == 'GET'", decision: allow}
+  - {source: "system:*", tool: http_request, decision: ask}
+  # Web systems (chrome-devtools MCP server, named "chrome-devtools" in mcp.json):
+  # a call's source is system:<name> while the page is inside that system's hosts
+  # and paths, else mcp:chrome-devtools (always asks). `fathom systems add` offers
+  # these rules for each web system <n>; they are not active until saved:
+  #   - {source: "system:<n>", tool: "navigate_page|navigate_page_history|new_page|select_page|list_console_messages|list_network_requests|list_pages|take_screenshot|take_snapshot|wait_for", decision: allow}
+  #   - {source: "system:<n>", tool: click, when: "target in system.safe_actions", decision: allow}
+  #   - {source: "system:<n>", tool: "click|drag|evaluate_script|fill|fill_form|handle_dialog|hover|press_key|upload_file", decision: ask}
+  # `target` is the clicked element's label from the last snapshot; an unknown
+  # element has none, so the allow rule does not match. explore_mode and
+  # max_pages are floors on top of these rules.

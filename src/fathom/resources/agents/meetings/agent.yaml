@@ -1,0 +1,9 @@
+name: meetings
+description: >
+  Turns a sealed meeting capture (and its transcript, if any) into a meeting
+  page under /vault/wiki/meetings/, checks it with `meeting_gaps`, applies the
+  owner's answers and compiles the final notes. Use for meeting notes, minutes,
+  decisions and action items from a meeting. Not for general ingest.
+tools: [files, search, meetings, actions, contacts]
+skills: [page-conventions, meeting-notes]
+mcp_expose: false

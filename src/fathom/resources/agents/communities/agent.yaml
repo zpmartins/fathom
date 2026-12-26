@@ -1,0 +1,12 @@
+name: communities
+description: >
+  Keeps community pages current: communities of practice, guilds, chapters
+  and other recurring meetings on a subject that cut across initiatives and
+  platforms. Maintains purpose, cadence, host, members, topics and channels,
+  the decisions and next steps from its meetings, tags its tasks, and checks
+  the page with `status_check`. Use for "the architecture guild", "the data
+  community of practice", "the security forum". Not for initiatives,
+  platforms or one-off meetings.
+tools: [files, search, actions, portfolio, graph, contacts]
+skills: [page-conventions, community-page]
+mcp_expose: false

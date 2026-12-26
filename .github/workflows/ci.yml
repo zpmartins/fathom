@@ -1,0 +1,108 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: Lint and tests (Python 3.11)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.11"
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      # type check of src/ (pyright, basic mode; settings in pyproject.toml)
+      - run: uv run pyright
+      # pyproject's addopts already deselect the live `-m llm` tests
+      # in parallel on every core (pytest-xdist, C3)
+      - run: uv run pytest -q -n auto
+
+  audit:
+    name: Known vulnerabilities in dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.11"
+          enable-cache: true
+      # the locked runtime dependencies, checked against the PyPI/OSV advisories
+      - run: uv export --frozen --no-dev --no-emit-project --no-hashes -o requirements-audit.txt
+      - run: uvx pip-audit -r requirements-audit.txt --no-deps --disable-pip --strict
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      # the web UI's shipped packages; high or critical fails the build
+      - working-directory: web
+        run: npm audit --omit=dev --audit-level=high
+
+  web:
+    name: Build web UI
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - working-directory: web
+        run: npm ci && npm run build
+      # unit and component tests (Vitest, jsdom)
+      - working-directory: web
+        run: npm test
+
+  web-e2e:
+    name: Web UI end to end
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.11"
+          enable-cache: true
+      - run: uv sync --locked
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - working-directory: web
+        run: npm ci && npm run build
+      - working-directory: web
+        run: npx playwright install --with-deps chromium
+      # fathom serve on a `fathom demo` vault (web/e2e/server.sh); no model is called
+      - working-directory: web
+        run: npm run e2e
+
+  docker:
+    name: Docker image builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      # Builds the image as compose.yaml would; nothing is pushed, no model runs.
+      - run: docker build -t fathom:ci .
+      - run: docker run --rm fathom:ci --version
+      # the web app is inside the image, and tzdata is there for TZ
+      - run: docker run --rm --entrypoint test fathom:ci -f /app/src/fathom/web/static/index.html
+      - run: docker run --rm -e TZ=Europe/Lisbon --entrypoint python fathom:ci -c "import time; assert time.tzname[0] in ('WET', 'WEST'), time.tzname"
+      # fathom doctor runs in the image (it fails: no vault or key there, by design)
+      - run: docker run --rm fathom:ci doctor --json > doctor.json || test -s doctor.json

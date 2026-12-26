@@ -1,0 +1,17 @@
+.git
+.venv
+.env
+**/.env
+.superpowers
+.serena
+.ruff_cache
+.pytest_cache
+__pycache__
+*.pyc
+tests
+docs
+web/node_modules
+src/fathom/web/static
+web/e2e/.home
+web/test-results
+web/playwright-report
