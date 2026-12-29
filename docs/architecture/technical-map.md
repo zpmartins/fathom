@@ -252,13 +252,13 @@ Secrets for all of these live in `~/.fathom/.env` and are referenced by name in 
 
 ```mermaid
 flowchart LR
-  push["Push to main<br/>or a pull request"] --> ci{"GitHub Actions<br/>.github/workflows/ci.yml"}
+  hand["Started by hand<br/>Actions → CI → Run workflow"] --> ci{"GitHub Actions<br/>.github/workflows/ci.yml"}
   ci --> py["Lint and tests (Python 3.11)<br/>uv sync --locked · ruff check (with security rules S) · pyright · pytest -n auto<br/>offline; live -m llm tests deselected"]
   ci --> aud["Known vulnerabilities<br/>pip-audit on uv.lock · npm audit (high+)"]
   ci --> wb["Build web UI<br/>npm ci · npm run build · Vitest"]
   ci --> e2e["Web UI end to end<br/>Playwright on fathom serve<br/>with a fathom demo vault, no model"]
   ci --> img["Docker image builds<br/>docker build · fathom --version<br/>web app and tzdata inside · fathom doctor"]
-  push --> dco["DCO check<br/>every commit signed off"]
+  push["Push to main<br/>or a pull request"] --> dco["DCO check<br/>every commit signed off"]
   bot["Dependabot<br/>weekly: uv, npm · monthly: actions, Docker"] -.->|opens PRs| push
   py & wb & e2e & img & aud & dco --> merge["Squash merge to main"]
 
@@ -266,4 +266,4 @@ flowchart LR
   merge --> docker["Docker<br/>Dockerfile + compose.yaml<br/>vault and home as bind mounts"]
 ```
 
-CI builds the Docker image on every pull request but never runs `fathom serve` in it. Dependabot (`.github/dependabot.yml`) opens grouped update PRs. CodeQL is not used: GitHub offers it free only on public repositories, so ruff's flake8-bandit rules (`S`) and the dependency audit take its place; a safe finding carries `# noqa: S… (reason)`. The live-model tests have not been run yet: `fathom first-run` walks the owner through them ([F-033](../features/F-033-setup-check.md), [roadmap](../product/roadmap.md)).
+CI runs only when started by hand, not on a push or a pull request. It builds the Docker image but never runs `fathom serve` in it. Dependabot (`.github/dependabot.yml`) opens grouped update PRs. CodeQL is not used: GitHub offers it free only on public repositories, so ruff's flake8-bandit rules (`S`) and the dependency audit take its place; a safe finding carries `# noqa: S… (reason)`. The live-model tests have not been run yet: `fathom first-run` walks the owner through them ([F-033](../features/F-033-setup-check.md), [roadmap](../product/roadmap.md)).

@@ -35,7 +35,7 @@
 | **Approval policy** | `approvals.yaml`: the user's rules deciding whether each tool call is `allow`, `ask` or `deny`. See [approval policy](../architecture/approval-policy.md). |
 | **Model profile** | A named LLM or embedding configuration (provider, model, endpoint) chosen per agent. |
 | **MCP** | Model Context Protocol. Fathom *uses* MCP servers (mail, calendar, Chrome DevTools…) and also *is* one (see [F-012](../features/F-012-mcp-server.md)). |
-| **Import** | Bringing in an existing notes archive (Obsidian, Notion, Markdown): copied as it is into `raw/imports/<name>/` in one commit, then ingested one note per conversation. See [F-017](../features/F-017-notes-import.md). |
+| **Import** | Bringing in an existing notes archive (Obsidian, Notion, Markdown): copied as it is into `raw/imports/<name>/` in one commit, then ingested one note per conversation. Imported again, it is merged, duplicated or replaced, as you choose. See [F-017](../features/F-017-notes-import.md). |
 | **Digest** | The weekly "what changed" page: tasks done and due, status changes, meetings and pages, read from the vault's history with no model call. Saved as `wiki/digests/<date>.md`. See [F-018](../features/F-018-weekly-digest.md). |
 | **Budget** | The monthly cap on model spend (`budget.monthly_usd`); once reached, model calls are refused until the next month. See [configuration](../architecture/configuration.md#usage-and-the-monthly-budget). |
 | **Naming style** | What the web UI calls things: plain (goals, projects, groups, to-dos), formal (initiatives, platforms, communities) or nautical (expeditions, ships, guilds, duties). Labels only; the vault's names never change. You can add your own ([F-050](../features/F-050-own-naming-styles.md)). |

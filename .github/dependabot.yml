@@ -1,0 +1,42 @@
+# Dependabot (C2): weekly pull requests that bump dependencies, minor and
+# patch bumps grouped into one PR per ecosystem so they don't pile up.
+# Security fixes come as their own PRs as soon as an advisory is out
+# (that part needs "Dependabot security updates" on in the repo settings).
+version: 2
+updates:
+  - package-ecosystem: uv # pyproject.toml + uv.lock
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      python-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm # the web UI
+    directory: /web
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      web-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: docker # base images in the Dockerfile
+    directory: /
+    schedule:
+      interval: monthly
+    ignore:
+      # Python 3.12 and Node 22 are chosen on purpose; take only their patch images
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]

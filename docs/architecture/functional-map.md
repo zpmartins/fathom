@@ -182,7 +182,7 @@ Tools nobody has listed need approval (fail closed), and an MCP tool you have no
 ```mermaid
 flowchart LR
   doc["A document<br/>fathom ingest"] --> raw
-  arc["A notes archive<br/>Settings → Import notes,<br/>fathom import notes"] --> raw
+  arc["A notes archive<br/>Settings → Import notes,<br/>fathom import notes"] -->|"imported before?<br/>merge, duplicate or replace"| raw
   email["New email<br/>inbox routine"] --> raw
   file["A file you received<br/>Files card, fathom attach,<br/>email attachments (attach_file)"] --> raw
   cap["Meeting capture"] --> raw

@@ -11,6 +11,7 @@ fathom init --vault ~/Knowledge                       # create ~/.fathom/config.
 fathom setup                                          # choose your model: any OpenAI-compatible server, Anthropic, OpenAI or a local one
 fathom ingest path/to/notes.md                        # copy into raw/docs/ and have the librarian build wiki pages
 fathom import notes ~/Obsidian/Work --dry-run         # bring in an Obsidian, Notion or Markdown archive; then: fathom import continue
+fathom import notes ~/Obsidian/Work --again merge   # imported before: merge, duplicate or replace (it asks if you leave this out)
 fathom ask "What do we know about Atlas?"
 fathom chat                                           # interactive; answer approval prompts with a/r/e/A/D
 fathom search "budget cut"                            # search by meaning and keyword (fathom reindex rebuilds the index)

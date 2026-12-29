@@ -4,6 +4,8 @@ All notable changes to the product. Newest first.
 
 ## Unreleased
 
+- **Importing the same notes again asks what to do.** When a folder or `.zip` was imported before, also under another name, Fathom no longer adds a second copy of every note. It shows what would change and lets you **merge** it into the earlier import (nothing is removed, your own edits stay), keep a **duplicate**, or **replace** the earlier one. Only new and changed notes are ingested again. In Settings → Import notes, and `fathom import notes PATH`. **Upgrading:** a script that imports the same archive again now stops without copying; add `--again merge`, `--again duplicate` (what it did before) or `--again replace`. [F-017](docs/features/F-017-notes-import.md)
+- **Docs:** the front page has five short demo videos, narrated and captioned: a tour, a working day, meetings, where things stand, and staying in control. The files are in `docs/videos/`.
 - **License:** Fathom is under the [MIT license](LICENSE), and the front page says plainly that you use it at your own risk.
 
 ## 0.3.0 (2026-12-25)

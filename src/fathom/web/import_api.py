@@ -15,7 +15,7 @@ import time
 import uuid
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
@@ -34,6 +34,9 @@ _PENDING_SHOWN = 10
 
 class ImportIn(BaseModel):
     upload: str = Field(pattern=_UPLOAD_RE.pattern)
+    # What to do with an archive that was imported before; asked for if needed.
+    mode: Literal["merge", "duplicate", "replace"] | None = None
+    into: str | None = Field(default=None, max_length=100)
 
 
 class NextIn(BaseModel):
@@ -76,7 +79,8 @@ def import_router(
 
     @r.post("/imports/upload")
     async def upload(request: Request, name: str = "notes.zip") -> dict[str, Any]:
-        """Keep the uploaded .zip and say what importing it would do."""
+        """Keep the uploaded .zip and say what importing it would do, also to
+        an earlier import that it repeats."""
         await run_in_threadpool(sweep)
         uploads.mkdir(parents=True, exist_ok=True)
         upload_id = uuid.uuid4().hex
@@ -96,14 +100,22 @@ def import_router(
         stem = Path(name).stem
         clean = _NAME_RE.sub("-", stem).strip(" .-")[:80] or "notes"
         npath.write_text(clean, encoding="utf-8")
+
+        def look() -> dict[str, Any]:
+            plan = plan_for(upload_id)
+            try:
+                repeats = importer.find_repeats(home, state.vault, plan)
+                return {"plan": plan.summary(), "repeats": repeats}
+            finally:
+                plan.close()
+
         try:
-            plan = await run_in_threadpool(plan_for, upload_id)
+            found = await run_in_threadpool(look)
         except ImportError_ as e:
             zpath.unlink(missing_ok=True)
             npath.unlink(missing_ok=True)
             raise HTTPException(422, str(e)) from None
-        plan.close()
-        return {"upload": upload_id, "plan": plan.summary()}
+        return {"upload": upload_id} | found
 
     @r.delete("/imports/upload/{upload}")
     def discard(upload: str) -> dict[str, Any]:
@@ -113,14 +125,19 @@ def import_router(
 
     @r.post("/imports")
     def run(body: ImportIn) -> dict[str, Any]:
-        """Import an uploaded archive: copy it into raw/imports/ and commit."""
+        """Import an uploaded archive: copy it into raw/imports/ and commit.
+        One that was imported before needs a ``mode`` (409 without)."""
         with state.owner_change():
             try:
                 plan = plan_for(body.upload)
                 try:
-                    result = importer.run_import(home, state.vault, plan)
+                    result = importer.run_import(
+                        home, state.vault, plan, body.mode, body.into
+                    )
                 finally:
                     plan.close()
+            except importer.RepeatImport as e:
+                raise HTTPException(409, str(e)) from None
             except ImportError_ as e:
                 raise HTTPException(422, str(e)) from None
             except VaultError as e:
@@ -145,9 +162,10 @@ def import_router(
     def ingest_next(body: NextIn) -> dict[str, Any]:
         """Have the librarian ingest the next imported note (one turn)."""
         try:
-            batch, note, thread_id = importer.claim_next(home, state.vault, body.batch)
+            claim = importer.claim_next(home, state.vault, body.batch)
         except ImportError_ as e:
             raise HTTPException(409, str(e)) from None
+        batch, note, thread_id, updated = claim
 
         def turn() -> SessionResult:
             s = state.session()
@@ -158,7 +176,7 @@ def import_router(
                     409,
                     f"{note} is waiting for your answer; see Waiting for you",
                 )
-            return s.send(thread_id, importer.ingest_prompt(note))
+            return s.send(thread_id, importer.ingest_prompt(note, updated))
 
         # The session records how the turn ended: done, waiting, or failed.
         try:

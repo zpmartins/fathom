@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import io
 import os
+import shutil
 import stat
 import subprocess
 import zipfile
@@ -262,12 +263,12 @@ def test_run_import_copies_commits_and_tracks_notes(tmp_path):
         "raw/imports/team-notes/one.md",
         "raw/imports/team-notes/sub/two.md",
     ]
-    # a second import of the same name gets its own folder
-    again = run_import(home, vault, plan_import(src))
+    # a duplicate of the same archive gets its own folder
+    again = run_import(home, vault, plan_import(src), "duplicate")
     assert again["batch"] == "team-notes-2"
 
     # ingest bookkeeping: the oldest import first, one fixed thread per note
-    batch, note, tid = importer.claim_next(home, vault)
+    batch, note, tid, _ = importer.claim_next(home, vault)
     assert (batch, note) == ("team-notes", "raw/imports/team-notes/one.md")
     assert tid == importer.thread_for(note)
     # a claimed note is not handed out twice (the CLI and the web UI at once)
@@ -314,6 +315,255 @@ def test_nothing_to_import(tmp_path):
     assert not (vault.root / "raw/imports").exists()
 
 
+# -- importing the same archive again -------------------------------------------------
+
+
+@pytest.fixture
+def kb(tmp_path):
+    home = tmp_path / "home"
+    home.mkdir()
+    vault = Vault(tmp_path / "vault")
+    vault.init()
+    return home, vault
+
+
+def brain(tmp_path, files: dict[str, str | bytes], name: str = "Brain"):
+    """A folder that holds exactly ``files``."""
+    src = tmp_path / name
+    if src.exists():
+        shutil.rmtree(src)
+    src.mkdir()
+    for rel, text in files.items():
+        write(src, rel, text)
+    return src
+
+
+def held(vault, batch: str = "brain") -> dict[str, str]:
+    root = vault.root / "raw/imports" / batch
+    return {
+        p.relative_to(root).as_posix(): p.read_text(encoding="utf-8")
+        for p in root.rglob("*")
+        if p.is_file()
+    }
+
+
+def ingest_all(home, vault) -> None:
+    while True:
+        try:
+            claim = importer.claim_next(home, vault)
+        except ImportError_:
+            return
+        importer.finish_turn(home, claim.thread_id, "done")
+
+
+def pending(home, vault, batch: str = "brain") -> list[str]:
+    row = next(b for b in importer.batches(home, vault) if b["batch"] == batch)
+    return [n.removeprefix(f"raw/imports/{batch}/") for n in row["pending"]]
+
+
+OLD = {"a.md": "a\n", "b.md": "b\n", "gone.md": "gone\n", "img.png": "1"}
+NEW = {"a.md": "a\n", "b.md": "b2\n", "new.md": "new\n", "img.png": "2"}
+
+
+def test_a_repeat_is_never_copied_without_a_choice(kb, tmp_path):
+    home, vault = kb
+    run_import(home, vault, plan_import(brain(tmp_path, OLD)))
+    head, state = vault.head(), importer.load_state(home)
+    plan = plan_import(brain(tmp_path, NEW))
+    with pytest.raises(importer.RepeatImport, match="imported before"):
+        run_import(home, vault, plan)
+    [r] = importer.find_repeats(home, vault, plan)
+    assert (r["batch"], r["source"], r["match"]) == ("brain", "Brain", "name")
+    zero = dict.fromkeys(
+        ("new", "changed", "same", "yours", "both", "deleted", "removed"), 0
+    )
+    assert r["merge"] == zero | {"new": 1, "changed": 2, "same": 1}
+    assert r["replace"] == zero | {
+        "new": 1,
+        "changed": 2,
+        "same": 1,
+        "removed": 1,
+        "removed_sample": ["gone.md"],
+    }
+    assert vault.head() == head and importer.load_state(home) == state
+    with pytest.raises(ImportError_, match="choose one of"):
+        run_import(home, vault, plan, "overwrite")
+
+
+def test_merge_adds_and_updates_and_removes_nothing(kb, tmp_path):
+    home, vault = kb
+    run_import(home, vault, plan_import(brain(tmp_path, OLD)))
+    first = {n: importer.thread_for(f"raw/imports/brain/{n}") for n in ("a.md", "b.md")}
+    ingest_all(home, vault)
+    out = run_import(home, vault, plan_import(brain(tmp_path, NEW)), "merge")
+    assert (out["batch"], out["to_ingest"]) == ("brain", 2)
+    assert held(vault) == NEW | {"gone.md": "gone\n"}
+    assert subjects(vault.root)[0] == "import: 3 notes from Brain merged into brain"
+    # only what is new or changed is ingested, the changed note in a new
+    # conversation that asks to update its pages
+    assert pending(home, vault) == ["b.md", "new.md"]
+    claim = importer.claim_next(home, vault)
+    assert claim.note.endswith("/b.md") and claim.updated
+    assert claim.thread_id != first["b.md"]
+    assert "update the pages" in importer.ingest_prompt(claim.note, claim.updated)
+    assert not importer.claim_next(home, vault).updated
+    # the same once more: nothing to do, no commit
+    head = vault.head()
+    out = run_import(home, vault, plan_import(brain(tmp_path, NEW)), "merge")
+    assert out["commit"] is None and vault.head() == head
+    assert len(importer.batches(home, vault)) == 1
+
+
+def test_merge_keeps_the_owners_edits_and_deletions(kb, tmp_path):
+    home, vault = kb
+    run_import(home, vault, plan_import(brain(tmp_path, OLD)))
+    root = vault.root / "raw/imports/brain"
+    write(root, "a.md", "my a\n")  # only the owner changed it
+    write(root, "b.md", "my b\n")  # both changed it
+    (root / "gone.md").unlink()  # deleted, unchanged in the archive
+    src = brain(tmp_path, NEW | {"gone.md": "gone\n"})
+    [r] = importer.find_repeats(home, vault, plan_import(src))
+    assert (r["merge"]["yours"], r["merge"]["both"], r["merge"]["deleted"]) == (1, 1, 1)
+    assert r["replace"]["yours"] == 2
+    out = run_import(home, vault, plan_import(src), "merge")
+    got = held(vault)
+    [copy] = [n for n in got if "(imported " in n]
+    assert copy.startswith("b (imported ") and got.pop(copy) == "b2\n"
+    assert got == {
+        "a.md": "my a\n",
+        "b.md": "my b\n",
+        "new.md": "new\n",
+        "img.png": "2",
+    }
+    assert out["to_ingest"] == 2 and copy in pending(home, vault)
+    # the owner's edits were committed on their own first
+    assert subjects(vault.root)[1] == "owner edits"
+    # merging it again makes no second copy
+    out = run_import(home, vault, plan_import(src), "merge")
+    assert out["commit"] is None and held(vault) == got | {copy: "b2\n"}
+
+
+def test_replace_makes_the_folder_match_the_archive(kb, tmp_path):
+    home, vault = kb
+    old = OLD | {"sub/deep/x.md": "x\n"}
+    run_import(home, vault, plan_import(brain(tmp_path, old)))
+    ingest_all(home, vault)
+    root = vault.root / "raw/imports/brain"
+    write(root, "b.md", "my b\n")
+    write(root, "mine.md", "the owner's own\n")
+    out = run_import(home, vault, plan_import(brain(tmp_path, NEW)), "replace")
+    assert out["counts"]["removed"] == 2
+    # a file the owner added was never part of the import: it stays
+    assert held(vault) == NEW | {"mine.md": "the owner's own\n"}
+    assert not (root / "sub").exists()
+    assert pending(home, vault) == ["b.md", "new.md"]
+    assert subjects(vault.root)[:2] == [
+        "import: 3 notes from Brain, replacing brain",
+        "owner edits",
+    ]
+    # a note that comes back later is ingested again, as an update
+    run_import(home, vault, plan_import(brain(tmp_path, OLD)), "replace")
+    assert "gone.md" in pending(home, vault)
+    claims = [importer.claim_next(home, vault) for _ in pending(home, vault)]
+    assert [c.updated for c in claims if c.note.endswith("gone.md")] == [True]
+
+
+def test_an_answer_about_the_old_text_does_not_finish_a_changed_note(kb, tmp_path):
+    home, vault = kb
+    run_import(home, vault, plan_import(brain(tmp_path, {"a.md": "1\n"})))
+    old = importer.claim_next(home, vault)
+    importer.finish_turn(home, old.thread_id, "waiting")
+    run_import(home, vault, plan_import(brain(tmp_path, {"a.md": "2\n"})), "merge")
+    assert importer.finish_turn(home, old.thread_id, "done") is None
+    assert pending(home, vault) == ["a.md"]
+
+
+def test_what_counts_as_a_repeat(kb, tmp_path):
+    home, vault = kb
+    run_import(home, vault, plan_import(brain(tmp_path, OLD)))
+
+    def why(name, files):
+        found = importer.find_repeats(
+            home, vault, plan_import(brain(tmp_path, files, name))
+        )
+        return [r["match"] for r in found]
+
+    assert why("brain (1)", {"z.md": "z"}) == ["name"]  # a second download
+    assert why("Export 2", NEW | {"gone.md": "gone\n"}) == ["content"]
+    assert why("Other", {"a.md": "a\n", "x.md": "x", "y.md": "y"}) == []
+    # names with no Latin letters are told apart
+    run_import(home, vault, plan_import(brain(tmp_path, {"q.md": "q"}, "日本")))
+    assert why("中国", {"w.md": "w"}) == []
+    # the newest of several is offered first, and --into can name another
+    run_import(home, vault, plan_import(brain(tmp_path, OLD)), "duplicate")
+    plan = plan_import(brain(tmp_path, NEW))
+    names = [r["batch"] for r in importer.find_repeats(home, vault, plan)]
+    assert names == ["brain-2", "brain"]
+    assert run_import(home, vault, plan, "merge", "brain")["batch"] == "brain"
+    assert held(vault, "brain-2") == OLD
+    with pytest.raises(ImportError_, match="no import named"):
+        run_import(home, vault, plan, "merge", "nope")
+    # an import whose files are gone is not one to ask about
+    shutil.rmtree(vault.root / "raw/imports/brain")
+    shutil.rmtree(vault.root / "raw/imports/brain-2")
+    assert importer.find_repeats(home, vault, plan) == []
+    assert run_import(home, vault, plan, "merge")["batch"] == "brain-3"
+
+
+def test_an_import_from_before_the_hashes_were_kept(kb, tmp_path):
+    home, vault = kb
+    run_import(home, vault, plan_import(brain(tmp_path, OLD)))
+    state = importer.load_state(home)
+    del state["batches"]["brain"]["files"]
+    importer._save_state(home, state)
+    write(vault.root, "raw/imports/brain/b.md", "my b\n")
+    [r] = importer.find_repeats(home, vault, plan_import(brain(tmp_path, NEW)))
+    assert (r["merge"]["changed"], r["merge"]["both"]) == (1, 1)  # img, b
+    assert r["replace"]["removed"] == 1
+
+
+def test_a_failed_merge_or_replace_leaves_everything(kb, tmp_path, monkeypatch):
+    home, vault = kb
+    run_import(home, vault, plan_import(brain(tmp_path, OLD)))
+    state = importer.load_state(home)
+
+    def fail(message):
+        if message.startswith("import:"):
+            raise OSError(28, "No space left on device")
+
+    src = brain(tmp_path, NEW | {"deep/er/n.md": "n\n"})
+    monkeypatch.setattr(vault, "commit", fail)
+    for mode in ("merge", "replace"):
+        with pytest.raises(ImportError_, match="nothing was imported"):
+            run_import(home, vault, plan_import(src), mode)
+        assert held(vault) == OLD
+        assert not (vault.root / "raw/imports/brain/deep").exists()
+    assert importer.load_state(home) == state
+    assert not list(home.glob(".import-*"))
+
+
+def test_nothing_is_written_through_a_link(kb, tmp_path):
+    home, vault = kb
+    run_import(home, vault, plan_import(brain(tmp_path, OLD)))
+    root = vault.root / "raw/imports/brain"
+    outside = tmp_path / "outside"
+    write(outside, "b.md", "private\n")
+    (root / "b.md").unlink()
+    os.symlink(outside / "b.md", root / "b.md")
+    os.symlink(outside, root / "sub")
+    for files in (NEW, {"a.md": "a\n", "sub/b.md": "evil\n"}):
+        for mode in ("merge", "replace"):
+            with pytest.raises(ImportError_, match="is a link|unsafe target"):
+                run_import(
+                    home, vault, plan_import(brain(tmp_path, files)), mode, "brain"
+                )
+    assert (outside / "b.md").read_text() == "private\n"
+    # so it is not offered, and importing still works, into a folder of its own
+    plan = plan_import(brain(tmp_path, NEW))
+    assert importer.find_repeats(home, vault, plan) == []
+    assert run_import(home, vault, plan)["batch"] == "brain-2"
+
+
 # -- CLI --------------------------------------------------------------------------------
 
 
@@ -343,6 +593,31 @@ def test_cli_dry_run_import_status_and_continue(env, tmp_path):
     assert "2 of 2" in r.output
     r = runner.invoke(app, ["import", "continue"])
     assert r.exit_code == 1 and "every imported note" in r.output
+
+
+def test_cli_asks_about_a_repeat(env, tmp_path):
+    src = str(brain(tmp_path, OLD))
+    assert runner.invoke(app, ["import", "notes", src]).exit_code == 0
+    brain(tmp_path, NEW)
+    r = runner.invoke(app, ["import", "notes", src, "--dry-run"])
+    assert "Imported before: Brain" in r.output and "1 removed" in r.output
+    # nobody to answer: nothing changes, and the message names the option
+    r = runner.invoke(app, ["import", "notes", src])
+    assert r.exit_code == 1 and "--again merge" in r.output
+    r = runner.invoke(app, ["import", "notes", src], input="cancel\n")
+    assert r.exit_code == 0 and "nothing was copied" in r.output
+    r = runner.invoke(app, ["import", "notes", src], input="what\nMerge\n")
+    assert r.exit_code == 0, r.output
+    assert "Type merge" in r.output and "1 new, 2 changed" in r.output
+    r = runner.invoke(app, ["import", "notes", src, "--again", "merge"])
+    assert "up to date" in r.output
+    r = runner.invoke(app, ["import", "notes", src, "--again", "replace"])
+    assert "1 removed" in r.output
+    r = runner.invoke(app, ["import", "notes", src, "--again", "duplicate"])
+    assert "raw/imports/brain-2" in r.output
+    for args in (["--again", "x"], ["--into", "brain"]):
+        r = runner.invoke(app, ["import", "notes", src, *args])
+        assert r.exit_code == 1 and "--again" in r.output
 
 
 def test_cli_refuses_an_unsafe_zip_cleanly(env, tmp_path):
@@ -426,6 +701,29 @@ def test_web_upload_plan_import_and_ingest(env, client):
     assert (row["done"], row["pending"], row["waiting"]) == (2, 0, 0)
     r = client.post("/api/imports/next", json={})
     assert r.status_code == 409 and "every imported note" in r.json()["detail"]
+
+
+def test_web_repeat_needs_a_choice(env, client):
+    first = upload(client, make_zip({"a.md": "a", "b.md": "b"})).json()
+    assert first["repeats"] == []
+    assert client.post("/api/imports", json={"upload": first["upload"]}).json()[
+        "mode"
+    ] == ("new")
+    r = upload(client, make_zip({"a.md": "a2", "c.md": "c"})).json()
+    [rep] = r["repeats"]
+    assert rep["batch"] == "field-notes" and rep["replace"]["removed_sample"] == [
+        "b.md"
+    ]
+    body = {"upload": r["upload"]}
+    # without a choice: refused, and the upload is kept for the answer
+    res = client.post("/api/imports", json=body)
+    assert res.status_code == 409 and "merge, duplicate or replace" in res.text
+    assert client.post("/api/imports", json=body | {"mode": "x"}).status_code == 422
+    res = client.post(
+        "/api/imports", json=body | {"mode": "replace", "into": "field-notes"}
+    )
+    assert res.status_code == 200 and res.json()["counts"]["removed"] == 1
+    assert len(client.get("/api/imports").json()["imports"]) == 1
 
 
 def test_web_bad_uploads(env, client):

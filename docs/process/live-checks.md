@@ -31,7 +31,7 @@ uv run python tests/live                 # all of them, once
 | `--free` | The model runs on this computer and costs nothing: no price and no cap. Not for a gateway to a paid provider. |
 | `--model NAME` | Another of your model profiles. |
 | `--no-record` | Keep no recordings. |
-| `--yes` | Do not ask before starting (for a schedule). |
+| `--yes` | Do not ask before starting. |
 
 It ends with status 0 when every check passed, 1 when one did not, and 2 when it did not start.
 
@@ -62,9 +62,9 @@ A call sends about 14,000 tokens (the instructions and the tools), and a full ru
 3. **One cap for the run.** Each check's home gets what is left of the cap as its monthly budget. Fathom looks at it before each call, so a run can go over by the calls already under way.
 4. **No count, no run.** A model without a price is refused, unless you say with `--free` that it runs on this computer and costs nothing. A reply that cannot be counted stops the run. Calls to a search model are not counted.
 5. **No key in the results.** Recordings leave out every header, the query string and the server's address. Every result file is then searched for your secrets, and one that holds any is deleted.
-6. **A person starts it.** It refuses to run in CI. Traces to a monitoring service are off.
+6. **Only a person starts it, by hand.** There is no schedule, and it refuses to run in CI. Traces to a monitoring service are off.
 
-Coding agents working on Fathom never start it with a real model.
+Coding agents working on Fathom never start it with a real model, on any computer.
 
 ## Recordings
 

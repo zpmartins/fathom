@@ -572,6 +572,14 @@ fathom import status               # how many are done
 
 A note that stops for a question is tried again on the next run. In the web UI, Settings → Import notes does the same with a `.zip`: **Import**, then **Ingest next note**.
 
+Importing the same folder or `.zip` again, for example after a new export? Fathom notices, shows what would change, and asks:
+
+- **Merge** adds new notes and updates changed ones. Nothing is removed, and notes you edited stay as you left them.
+- **Duplicate** adds a second copy in its own folder.
+- **Replace** makes the earlier import match the new one, and removes notes that are no longer in it. The old versions stay in History.
+
+In a script, say it up front: `fathom import notes ~/Obsidian/Work --again merge`.
+
 ## Other useful commands
 
 The [commands page](commands.md) lists the main ones together.

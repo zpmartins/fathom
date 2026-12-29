@@ -4,6 +4,7 @@
 
 <p align="center">
   <a href="#try-it-in-five-minutes"><b>Try it</b></a> ·
+  <a href="#watch-the-demos"><b>Watch the demos</b></a> ·
   <a href="#what-you-can-do-with-it"><b>What it does</b></a> ·
   <a href="#how-it-works"><b>How it works</b></a> ·
   <a href="docs/guide/README.md"><b>User guide</b></a> ·
@@ -21,6 +22,33 @@ It runs on your own computer, with the AI model you choose, and stores everythin
 </picture>
 
 Every screenshot on this page shows the made-up company that `fathom demo` creates. The app calls initiatives *goals* and platforms *projects* unless you pick other names in Settings.
+
+## Watch the demos
+
+Five short videos, narrated in English and captioned, about seven minutes in all. They show the made-up company that `fathom demo` creates. Choose one to open its MP4 file.
+
+<table>
+  <tr>
+    <td width="36%"><a href="docs/videos/1-meet-fathom.mp4"><img src="docs/images/demo-videos/1-meet-fathom.jpg" alt="Play the video: Meet Fathom, 1:40" width="100%"></a></td>
+    <td><a href="docs/videos/1-meet-fathom.mp4"><b>Meet Fathom</b></a> (1:40)<br>What it is, a quick tour, and how to try it. Start here.</td>
+  </tr>
+  <tr>
+    <td width="36%"><a href="docs/videos/2-start-the-day.mp4"><img src="docs/images/demo-videos/2-start-the-day.jpg" alt="Play the video: Start the day, 1:22" width="100%"></a></td>
+    <td><a href="docs/videos/2-start-the-day.mp4"><b>Start the day</b></a> (1:22)<br>Today, meeting prep, quick capture, to-dos and the worklog.</td>
+  </tr>
+  <tr>
+    <td width="36%"><a href="docs/videos/3-meetings.mp4"><img src="docs/images/demo-videos/3-meetings.jpg" alt="Play the video: Meetings, 1:11" width="100%"></a></td>
+    <td><a href="docs/videos/3-meetings.mp4"><b>Meetings</b></a> (1:11)<br>Live notes, the finished notes, and 1:1s.</td>
+  </tr>
+  <tr>
+    <td width="36%"><a href="docs/videos/4-where-things-stand.mp4"><img src="docs/images/demo-videos/4-where-things-stand.jpg" alt="Play the video: Where things stand, 1:05" width="100%"></a></td>
+    <td><a href="docs/videos/4-where-things-stand.mp4"><b>Where things stand</b></a> (1:05)<br>Dashboards, an answer with its sources, search and connections.</td>
+  </tr>
+  <tr>
+    <td width="36%"><a href="docs/videos/5-stay-in-control.mp4"><img src="docs/images/demo-videos/5-stay-in-control.jpg" alt="Play the video: Stay in control, 1:26" width="100%"></a></td>
+    <td><a href="docs/videos/5-stay-in-control.mp4"><b>Stay in control</b></a> (1:26)<br>Approvals, undo, your own agents and your own look.</td>
+  </tr>
+</table>
 
 ## What you can do with it
 

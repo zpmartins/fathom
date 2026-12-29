@@ -249,6 +249,14 @@ test("a notes archive is uploaded and imported", async ({ page }) => {
   await page.getByRole("button", { name: "Import 2 notes" }).click();
   await expect(page.getByText(/Imported 2 notes into raw\/imports\/team-wiki/)).toBeVisible();
   await expect(page.locator(".import .item-head", { hasText: "0 of 2 ingested" }).first()).toBeVisible();
+  // the same file again: Fathom asks, and merging it adds nothing
+  await page.getByLabel("Notes archive (.zip)").setInputFiles({ name: "Team wiki.zip", mimeType: "application/zip", buffer: zip });
+  await expect(page.getByText("You imported this before.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Import 2 notes" })).toBeDisabled();
+  await page.locator(".again .choice", { hasText: "Merge" }).click();
+  await page.getByRole("button", { name: "Merge 2 notes" }).click();
+  await expect(page.getByText("Nothing to change: raw/imports/team-wiki is up to date.")).toBeVisible();
+  await expect(page.locator(".import .item-head", { hasText: "ingested" })).toHaveCount(1);
   expect(errors).toEqual([]);
 });
 

@@ -53,7 +53,7 @@ flowchart LR
 
 1. **`raw/` is immutable.** New raw files are added in only five ways:
    - `fathom ingest` (copy in)
-   - `fathom import notes` or Settings → Import notes (a whole archive into `raw/imports/<name>/`, one commit `import: N notes from <name> (<style>)`)
+   - `fathom import notes` or Settings → Import notes (a whole archive into `raw/imports/<name>/`, one commit `import: N notes from <name> (<style>)`). The one exception to "immutable": when the owner imports the same archive again and chooses merge or replace, its files under `raw/imports/<name>/` are updated in one commit ([F-017](../features/F-017-notes-import.md))
    - the append-only `save_source` tool
    - attaching a received file (`fathom attach`, the Files card on a dashboard, the `attach_file` tool): the file into `raw/files/`, never overwriting, with its source page ([F-020](../features/F-020-received-files.md))
    - meeting-capture code, which appends to an open `.capture.md` and seals it when the meeting ends
