@@ -1,0 +1,166 @@
+/* The star, quest and treasure maps on an initiative's page (mapscenes.tsx).
+   The fleet map's own rules are in style.css, and all four share its classes.
+   These three have colours of their own (night sky, parchment, sun-bleached
+   chart), so they look right with any colour theme; the fleet map follows the
+   theme. Imported after palettes.css. */
+
+/* star map: the night sky, in light mode too */
+.star-map svg, .viz-legend.star-map {
+  --map-course: #6f7690;
+  --map-track: #e0a800;
+}
+.star-map svg {
+  --ink: #f0f0ea;
+  --muted: #a9adc0;
+  --red: #ff9489;
+  --map-paper: #0c0e18;
+  --map-sea-deep: #0b0d1a;
+  --map-sea-edge: #05060c;
+  --map-grid: #141829;
+  --map-rhumb: #232a45;
+  --map-land: #1c2a44;
+  --map-shore: #6d8fc4;
+  --map-ink: #e3dfc8;
+  --map-track: #ffd23f;
+  --map-hull: #b9bfcc;
+  --map-hull-dark: #4d5468;
+  --map-cloth: #dfe7f5;
+  --map-foam: #8fd0ff;
+  --map-serif: ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+}
+.star-map .rhumb { fill: none; stroke-dasharray: 2 5; }
+.star-map .shore-in { opacity: .35; }
+.star-map .air { fill: none; stroke: var(--map-foam); stroke-width: 5; opacity: .14; }
+.star-map .star { fill: #fff; }
+.star-map .dust ellipse { fill: #5b4bb0; opacity: .07; }
+.star-map .dust.d1 ellipse { fill: #1f7f9c; }
+.star-map .planet .globe { fill: #b9784f; }
+.star-map .planet .globe.g1 { fill: #5e8f9e; }
+.star-map .planet .globe.g2 { fill: #8a78b5; }
+.star-map .planet .shade { fill: #05060c; opacity: .45; }
+.star-map .planet .ring { fill: none; stroke: #d9c9a0; stroke-width: 1.6; opacity: .8; }
+.star-map .planet.goal .globe { fill: #d99a45; }
+.star-map .planet.goal .band { fill: none; stroke: #a8652c; stroke-width: 3; opacity: .7; }
+.star-map .planet.goal .glow { fill: #ffd23f; opacity: .12; }
+.star-map .planet.goal .ring { stroke-width: 2.6; }
+.star-map .planet .moon { fill: #c9ccd6; }
+.star-map .pad circle, .star-map .pad path { fill: none; stroke: var(--map-ink); stroke-width: 1.2; }
+.star-map .pad .dot { fill: var(--map-ink); }
+.star-map .ship.harbour .ship-sail { fill: #7d8496; }
+.star-map .cart-title, .star-map .cart-sub, .star-map .port-label, .star-map .port-sub { font-style: normal; }
+.star-map .port-label, .star-map .port-sub { stroke: var(--map-sea-edge); }
+
+/* quest map: ink on parchment */
+.quest-map svg, .viz-legend.quest-map { --map-track: #8c2f14; --map-course: #8a7550; }
+.quest-map svg {
+  --ink: #33240f;
+  --muted: #6b5735;
+  --red: #a3200f;
+  --map-paper: #ecdcb2;
+  --map-sea-deep: #f4e8c8;
+  --map-sea-edge: #e6d3a3;
+  --map-land: #e6d3a3;
+  --map-shore: #8a7449;
+  --map-ink: #46321a;
+  --map-hull: #6b4a2b;
+  --map-hull-dark: #3a2613;
+  --map-cloth: #f0d9b5;
+  --quest-green: #c3cc8c;
+  --quest-tree: #7f9452;
+  --quest-water: #7fa9b5;
+  --quest-dark: #b08f6a;
+  --quest-rock: #d8c08e;
+  --quest-shade: #8d744b;
+}
+.quest-map .green { fill: var(--quest-green); opacity: .65; }
+.quest-map .dark-land { fill: var(--quest-dark); opacity: .5; }
+.quest-map .river-bank { fill: none; stroke: var(--map-shore); stroke-width: 8; opacity: .45; }
+.quest-map .river { fill: none; stroke: var(--quest-water); stroke-width: 5.5; }
+.quest-map .peak { fill: var(--quest-rock); stroke: var(--map-ink); stroke-width: .9; stroke-linejoin: round; }
+.quest-map .shade { fill: var(--quest-shade); opacity: .6; }
+.quest-map .wood circle { fill: var(--quest-tree); stroke: var(--map-ink); stroke-width: .7; }
+.quest-map .wood line { stroke: var(--map-ink); stroke-width: 1.2; }
+.quest-map .hill { fill: var(--quest-tree); stroke: var(--map-ink); stroke-width: 1; }
+.quest-map .chimney { fill: var(--map-hull); stroke: var(--map-ink); stroke-width: .6; }
+.quest-map .door { fill: #3f7a4a; stroke: var(--map-hull-dark); stroke-width: 1.3; }
+.quest-map .knob, .quest-map .window { fill: #ffd76a; }
+.quest-map .window { stroke: var(--map-hull-dark); stroke-width: .8; }
+.quest-map .steps-behind { stroke: var(--map-ink); stroke-width: 1.8; stroke-dasharray: 3 6; stroke-linecap: round; opacity: .6; }
+.quest-map .ship.harbour .steps-behind { display: none; }
+.quest-map .fire-mountain .rock { fill: #6b5444; stroke: var(--map-hull-dark); stroke-width: 1; stroke-linejoin: round; }
+.quest-map .fire-mountain .shade { fill: #3b2c25; opacity: .55; }
+.quest-map .fire-mountain .lava { fill: #e8641b; }
+.quest-map .fire-mountain .glow { fill: #ff9a3c; opacity: .3; }
+.quest-map .fire-mountain .smoke { fill: none; stroke: #6f6257; stroke-width: 3; stroke-linecap: round; opacity: .45; }
+.quest-map .port-label, .quest-map .port-sub, .quest-map .lane-name, .quest-map .ship-pct { stroke: var(--map-sea-edge); }
+
+/* treasure map: a sun-bleached chart with black sails and gold */
+.treasure-map svg, .viz-legend.treasure-map { --map-track: #b0301c; --map-course: #8b7a5c; }
+.treasure-map svg {
+  --ink: #2f2212;
+  --muted: #6a5636;
+  --red: #a3200f;
+  --map-paper: #ead5a2;
+  --map-sea-deep: #f1e3bf;
+  --map-sea-edge: #dfd2a8;
+  --map-shallow: #c6d3b4;
+  --map-contour: #7f9b88;
+  --map-grid: #dccd9f;
+  --map-rhumb: #cbb988;
+  --map-land: #d9b978;
+  --map-shore: #6f5229;
+  --map-ink: #3b2814;
+  --map-hull: #3a2a20;
+  --map-hull-dark: #17100b;
+  --map-cloth: #cdbb98;
+  --map-foam: #fffaf0;
+}
+.treasure-map .black-flag { fill: #15110e; stroke: var(--map-ink); stroke-width: .7; }
+.treasure-map .flag-mark { fill: none; stroke: #f4ecd8; stroke-width: 1.6; stroke-linecap: round; }
+.treasure-map .gun-ports { stroke: #e0a63c; stroke-width: 2; }
+.treasure-map .x-mark { fill: none; stroke: #b0301c; stroke-width: 4; stroke-linecap: round; }
+.treasure-map .trunk { fill: none; stroke: #6f4a24; stroke-width: 3; stroke-linecap: round; }
+.treasure-map .leaves { fill: #55793f; stroke: #2f4a22; stroke-width: .6; }
+.treasure-map .chest { fill: #7a4a22; stroke: #2a180b; stroke-width: 1; }
+.treasure-map .chest.lid { fill: #935c2c; }
+.treasure-map .gold { fill: #ffcc4d; stroke: #2a180b; stroke-width: .6; }
+
+/* dark mode: the same maps by candlelight */
+@supports (color: light-dark(#000, #fff)) {
+  .quest-map svg, .viz-legend.quest-map { --map-track: light-dark(#8c2f14, #f0a05a); --map-course: light-dark(#8a7550, #a08a62); }
+  .quest-map svg {
+    --ink: light-dark(#33240f, #f2e6cb);
+    --muted: light-dark(#6b5735, #bfa980);
+    --red: light-dark(#a3200f, #ff9b88);
+    --map-paper: light-dark(#ecdcb2, #1d150b);
+    --map-sea-deep: light-dark(#f4e8c8, #33271a);
+    --map-sea-edge: light-dark(#e6d3a3, #261c11);
+    --map-land: light-dark(#e6d3a3, #261c11);
+    --map-shore: light-dark(#8a7449, #8a7449);
+    --map-ink: light-dark(#46321a, #d9c394);
+    --map-hull: light-dark(#6b4a2b, #a97c50);
+    --quest-green: light-dark(#c3cc8c, #3d4a26);
+    --quest-tree: light-dark(#7f9452, #5a6f38);
+    --quest-water: light-dark(#7fa9b5, #3e6b78);
+    --quest-dark: light-dark(#b08f6a, #120c08);
+    --quest-rock: light-dark(#d8c08e, #5d4b30);
+    --quest-shade: light-dark(#8d744b, #2a1f12);
+  }
+  .treasure-map svg, .viz-legend.treasure-map { --map-track: light-dark(#b0301c, #ff8a5c); --map-course: light-dark(#8b7a5c, #8f8264); }
+  .treasure-map svg {
+    --ink: light-dark(#2f2212, #f1e6cf);
+    --muted: light-dark(#6a5636, #bba987);
+    --red: light-dark(#a3200f, #ff9b88);
+    --map-paper: light-dark(#ead5a2, #17120b);
+    --map-sea-deep: light-dark(#f1e3bf, #16282a);
+    --map-sea-edge: light-dark(#dfd2a8, #101d1f);
+    --map-shallow: light-dark(#c6d3b4, #214043);
+    --map-contour: light-dark(#7f9b88, #3f7471);
+    --map-grid: light-dark(#dccd9f, #1b3133);
+    --map-rhumb: light-dark(#cbb988, #24403f);
+    --map-land: light-dark(#d9b978, #3f3018);
+    --map-shore: light-dark(#6f5229, #a58752);
+    --map-ink: light-dark(#3b2814, #dfcb9d);
+    --map-hull: light-dark(#3a2a20, #7a5a40);
+  }
+}

@@ -20,6 +20,9 @@ for (const [theme, naming, palette] of [
   ["dark", "formal", "forest"],
   ["dark", "nautical", "sunset"],
   ["light", "nautical", "twilight"],
+  ["dark", "galaxy", "starfield"],
+  ["light", "epic-quest", "old-map"],
+  ["dark", "pirates", "black-flag"],
 ] as const) {
   test(`every screen and Settings tab opens without errors (${theme}, ${naming}, ${palette})`, async ({ page }) => {
     const errors = await open(page, { theme, naming, palette });

@@ -215,13 +215,13 @@ Agent workflows ([F-043](../features/F-043-agent-workflows.md)) are files in `<h
 
 ## Naming styles
 
-What the web UI calls things ([F-050](../features/F-050-own-naming-styles.md)). Your own styles are files in `<home>/names/<id>.yaml` (the name: small letters, digits and dashes; not `plain`, `formal` or `nautical`), written by Settings → Appearance or by hand:
+What the web UI calls things ([F-050](../features/F-050-own-naming-styles.md)). Your own styles are files in `<home>/names/<id>.yaml` (the name: small letters, digits and dashes; not the id of a built-in style: `plain`, `formal`, `nautical`, `galaxy`, `epic-quest`, `pirates`), written by Settings → Appearance or by hand:
 
 ```yaml
 title: Space            # needed; shown on its card
 hint: Missions and stations
-base: plain             # plain (default), formal or nautical: every word left out
-picture: none           # none or fleet-map; left out: the base style's
+base: plain             # a built-in style's id (default: plain): every word left out
+picture: none           # none, fleet-map, star-map, quest-map or treasure-map; left out: the base style's
 initiative: Mission
 initiatives: Missions
 platform: Station

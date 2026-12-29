@@ -2,6 +2,7 @@
 
 - **Status:** Accepted; extends [ADR-0015](0015-ui-naming-styles.md)
 - **Date:** 2026-12-25
+- **Since then:** six built-in styles and four pictures (2026-12-29)
 
 ## Context
 ADR-0015 gave the web UI three naming styles in one table in the web app's code. Users should be able to define their own, so the styles move out of the code ([F-050](../features/F-050-own-naming-styles.md)). A style is 46 words, a title, a hint and the choice of a picture. It has no behaviour.

@@ -56,7 +56,9 @@ export function LineChart({
 }) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
-  const pad = { l: 36, r: 64, t: 12, b: 24 };
+  // room on the right for the longest end label ("32 all bounties")
+  const longest = Math.max(0, ...series.map((s) => s.name.length));
+  const pad = { l: 36, r: Math.min(130, Math.max(64, 34 + longest * 6)), t: 12, b: 24 };
   const iw = width - pad.l - pad.r;
   const ih = height - pad.t - pad.b;
   const all = series.flatMap((s) => s.values.filter((v): v is number => v !== null));

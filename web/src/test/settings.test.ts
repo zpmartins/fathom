@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { getNaming, lower, NAMES, namesOf, NAMING_STYLES, setNaming, setOwnStyles, type OwnStyle } from "../naming";
+import { sceneOf } from "../components/mapscenes";
 import { WORD_GROUPS } from "../screens/settings/NamingStyles";
 import { describeCron } from "../screens/settings/Schedules";
 
@@ -79,6 +80,13 @@ describe("naming", () => {
     setOwnStyles([space]);
     expect(getNaming()).toBe("space");
     setOwnStyles([]);
+  });
+
+  it("every map but the fleet map is the picture of one built-in style, and any style can use it", () => {
+    const pictures = NAMING_STYLES.map((s) => NAMES[s].picture).filter((p) => p !== "none");
+    expect(pictures).toEqual(["fleet-map", "star-map", "quest-map", "treasure-map"]);
+    expect(new Set(pictures.map((p) => sceneOf(p).heading)).size).toBe(4);
+    expect(namesOf({ ...space, base: "epic-quest", words: {} }).picture).toBe("quest-map");
   });
 
   it("lower keeps acronyms", () => {

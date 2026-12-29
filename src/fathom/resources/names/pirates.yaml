@@ -1,0 +1,64 @@
+# Names in the web UI: Pirates after treasure, with the treasure map.
+# The format is in docs/architecture/configuration.md (Naming styles).
+title: Pirates
+hint: Voyages of galleons and their crews, after treasure; coves
+picture: treasure-map
+
+# Screens
+today: Tide
+chat: Parley
+knowledge: Tales
+dashboard: Spyglass
+activity: Wake
+worklog: Journal
+settings: Below deck
+waiting: For the captain
+meetings: Crew calls
+meeting: Crew call
+decisions: The code
+workflows: Raiding plans
+approval_stop: Captain's word
+offer_to_tools: Lend to other captains
+people: Shipmates
+graph: Sea routes
+
+# Work
+initiative: Voyage
+initiatives: Voyages
+platform: Galleon
+platforms: Galleons
+
+# Communities
+community: Cove
+communities: Coves
+communities_hint: Coves where hands from every galleon meet to share one craft
+host: Keeper
+members: Regulars
+cadence: Drops anchor
+last_met: Last anchored
+
+# To-dos and people
+task: Bounty
+tasks: Bounties
+milestones: Landfalls
+next_milestone: Next landfall
+overview: The seven seas
+goal: Treasure
+team: Crew
+role: Post
+owner: Hand
+contacts: Crew aboard
+
+# Status words, by the value in the vault
+status:
+  green: Wind in the sails
+  amber: Fog ahead
+  red: Taking on water
+state:
+  not-started: At anchor
+  in-progress: Under full sail
+  closed: Treasure aboard
+phase:
+  planned: Rumoured
+  active: At sea
+  closed: Treasure claimed

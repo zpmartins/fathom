@@ -1,0 +1,64 @@
+# Names in the web UI: A space adventure, with the star map.
+# The format is in docs/architecture/configuration.md (Naming styles).
+title: Galaxy
+hint: Missions of starships and squadrons across the galaxy; enclaves
+picture: star-map
+
+# Screens
+today: Briefing
+chat: Comms
+knowledge: Archives
+dashboard: War room
+activity: Records
+worklog: Pilot's log
+settings: Robot bay
+waiting: On standby
+meetings: Councils
+meeting: Council
+decisions: Directives
+workflows: Battle plans
+approval_stop: Clearance check
+offer_to_tools: Lend to the alliance
+people: Allies
+graph: Galaxy
+
+# Work
+initiative: Mission
+initiatives: Missions
+platform: Starship
+platforms: Starships
+
+# Communities
+community: Enclave
+communities: Enclaves
+communities_hint: Enclaves of members from every starship, who train in one craft
+host: Mentor
+members: Cadets
+cadence: Convenes
+last_met: Last convened
+
+# To-dos and people
+task: Order
+tasks: Orders
+milestones: Jump points
+next_milestone: Next jump point
+overview: The whole galaxy
+goal: Destination
+team: Squadron
+role: Rank
+owner: Pilot
+contacts: On board
+
+# Status words, by the value in the vault
+status:
+  green: Shields up
+  amber: Taking fire
+  red: Shields down
+state:
+  not-started: In the hangar
+  in-progress: In hyperspace
+  closed: Landed
+phase:
+  planned: Plotted
+  active: In flight
+  closed: Back at base

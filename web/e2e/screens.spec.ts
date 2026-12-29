@@ -182,6 +182,26 @@ test("a naming style of your own: made, used on every screen's words, shared and
   expect(errors).toEqual([]);
 });
 
+for (const [naming, tab, heading] of [
+  ["nautical", "Charts", "Fleet map"],
+  ["galaxy", "War room", "Star map"],
+  ["epic-quest", "Watchtower", "Quest map"],
+  ["pirates", "Spyglass", "Treasure map"],
+] as const) {
+  test(`the ${heading.toLowerCase()} on a goal's page opens a project (${naming})`, async ({ page }) => {
+    const errors = await open(page, { naming });
+    await nav(page, tab);
+    await page.locator("main").getByRole("button", { name: /Atlas/ }).first().click();
+    await expect(page.getByRole("heading", { name: heading })).toBeVisible();
+    const map = page.getByRole("img", { name: `Project Atlas: ${heading.toLowerCase()}` });
+    await map.getByRole("button", { name: /Tidepool/ }).focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("heading", { name: heading })).toHaveCount(0);
+    await expect(page.locator("main")).toContainText("Tidepool");
+    expect(errors).toEqual([]);
+  });
+}
+
 test("Settings → Monitoring is off and says what would be sent", async ({ page }) => {
   const errors = await open(page);
   await nav(page, "Settings");

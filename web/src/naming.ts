@@ -1,6 +1,7 @@
 // What the screens call things: a naming style, picked in Settings → Appearance.
-// Three are built in: plain (everyday words, the default), formal (the words
-// the vault and the docs use) and nautical (Fathom's sea theme). Their words
+// Six are built in: plain (everyday words, the default), formal (the words
+// the vault and the docs use), nautical (Fathom's sea theme), and three for
+// fun: Galaxy, Epic quest and Pirates. Their words
 // are in src/fathom/resources/names/*.yaml, read when the app is built. The
 // owner's own styles (F-050) are files in the Fathom home, from GET /api/names,
 // each a built-in style with some words changed. Only labels change: pages,
@@ -9,14 +10,17 @@
 
 import { useSyncExternalStore } from "react";
 import formal from "../../src/fathom/resources/names/formal.yaml";
+import epicQuest from "../../src/fathom/resources/names/epic-quest.yaml";
 import nautical from "../../src/fathom/resources/names/nautical.yaml";
+import pirates from "../../src/fathom/resources/names/pirates.yaml";
 import plain from "../../src/fathom/resources/names/plain.yaml";
+import galaxy from "../../src/fathom/resources/names/galaxy.yaml";
 
-export type BuiltinStyle = "formal" | "plain" | "nautical";
-export type Picture = "none" | "fleet-map";
+export type BuiltinStyle = "formal" | "plain" | "nautical" | "galaxy" | "epic-quest" | "pirates";
+export type Picture = "none" | "fleet-map" | "star-map" | "quest-map" | "treasure-map";
 const KEY = "fathom-naming";
 const OWN_KEY = "fathom-naming-own";
-export const NAMING_STYLES: BuiltinStyle[] = ["plain", "formal", "nautical"];
+export const NAMING_STYLES: BuiltinStyle[] = ["plain", "formal", "nautical", "galaxy", "epic-quest", "pirates"];
 
 export type Names = {
   title: string;
@@ -70,7 +74,9 @@ export type Names = {
   phase: Record<"planned" | "active" | "closed", string>;
 };
 
-export const NAMES = { formal, plain, nautical } as Record<BuiltinStyle, Names>;
+export const NAMES = {
+  formal, plain, nautical, galaxy, "epic-quest": epicQuest, pirates,
+} as Record<BuiltinStyle, Names>;
 
 type Groups = "status" | "state" | "phase";
 export type WordKey = Exclude<keyof Names, Groups | "title" | "hint" | "picture">;

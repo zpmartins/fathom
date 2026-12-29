@@ -2,6 +2,7 @@
 
 - **Status:** Accepted; extended by [ADR-0019](0019-naming-styles-are-data-files.md) (styles are files, and users can add their own)
 - **Date:** 2026-12-09
+- **Since then:** three more built-in styles, each with its own picture: Galaxy, Epic quest and Pirates (2026-12-29)
 
 ## Context
 The vault uses *initiatives*, *platforms* and later *communities* (F-006, F-023). Those words fit some organisations and not others, and some people want a vocabulary of their own, such as a nautical one (expeditions, ships, crews, ports of call, guilds). Renaming folders or fields per user would break links, agents and existing vaults.

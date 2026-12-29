@@ -68,7 +68,7 @@ KIND_DIRS: dict[str, str] = {
 _ID_CHARS = string.ascii_lowercase + string.digits
 
 # Words that, just before a name, say what kind of page it is (in any of the
-# web UI's built-in naming styles: plain "project"/"goal", formal, nautical;
+# web UI's built-in naming styles: plain "project"/"goal", formal, nautical ...;
 # the owner's own styles add theirs, see ``_own_cues``).
 _CUES: dict[str, set[str]] = {
     "person": {"with", "and", "met", "called", "asked", "told"},
@@ -79,6 +79,12 @@ _CUES: dict[str, set[str]] = {
         "platforms",
         "ship",
         "ships",
+        "starship",
+        "starships",
+        "realm",
+        "realms",
+        "galleon",
+        "galleons",
         "system",
     },
     "initiative": {
@@ -88,14 +94,26 @@ _CUES: dict[str, set[str]] = {
         "goals",
         "expedition",
         "expeditions",
+        "mission",
+        "missions",
+        "quest",
+        "quests",
+        "voyage",
+        "voyages",
         "programme",
         "program",
     },
     # communities of practice and other recurring subject meetings (F-023):
-    # plain "group", formal "community", nautical "guild"
+    # plain "group", formal "community", nautical "guild" ...
     "community": {
         "guild",
         "guilds",
+        "enclave",
+        "enclaves",
+        "fellowship",
+        "fellowships",
+        "cove",
+        "coves",
         "community",
         "communities",
         "group",

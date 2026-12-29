@@ -2,7 +2,7 @@
 
 This page shows Fathom from the user's side: the features, the screens, and the main things you do with them. For the parts inside, see the [technical map](technical-map.md).
 
-The web UI can call things by different names (Settings → Appearance: plain, formal, nautical or [your own](../features/F-050-own-naming-styles.md)). This page uses the vault's names: **initiatives**, **platforms** and **tasks**. In the plain naming they show as goals, projects and to-dos.
+The web UI can call things by different names (Settings → Appearance: plain, formal, nautical, Galaxy, Epic quest, Pirates or [your own](../features/F-050-own-naming-styles.md)). This page uses the vault's names: **initiatives**, **platforms** and **tasks**. In the plain naming they show as goals, projects and to-dos.
 
 ## 1. The features at a glance
 
@@ -115,7 +115,7 @@ flowchart TB
 
   subgraph PROG["Progress"]
     direction TB
-    Dashboard["<b>Dashboard</b><br/>overview, one initiative, one platform, one community<br/>status, progress, burn-up<br/>nautical: fleet map and sea chart"]
+    Dashboard["<b>Dashboard</b><br/>overview, one initiative, one platform, one community<br/>status, progress, burn-up<br/>fleet, star, quest or treasure map by naming style"]
     Worklog["<b>Worklog</b><br/>a day or a week: your lines and Fathom activity<br/>filter by person, platform, initiative, community<br/>CLI: fathom log, fathom worklog"]
     Activity["<b>Activity</b><br/>what changed this week<br/>commit list, diffs, undo<br/>CLI: fathom digest"]
     Dashboard ~~~ Worklog ~~~ Activity

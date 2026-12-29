@@ -253,6 +253,18 @@ def test_an_own_word_wins_over_a_built_in_style_but_does_not_hide_it(fathom_env,
     assert got.unknown == [{"kind": "initiative", "name": "Zephyr"}]
 
 
+@pytest.mark.parametrize("style", names.BUILTIN)
+def test_the_worklog_knows_every_built_in_style_s_words(style):
+    text = (resources.files("fathom.resources") / "names" / f"{style}.yaml").read_text(
+        encoding="utf-8"
+    )
+    words = names.parse(names._load_yaml(text), style).words
+    for kind, keys in names._CUE_WORDS.items():
+        for key in keys:
+            word = words[key]
+            assert isinstance(word, str) and word.lower() in wl._CUES[kind]
+
+
 def test_filler_words_and_broken_files_change_nothing(fathom_env, pages):
     v = fathom_env.vault
     put(fathom_env.home, "odd.yaml", "title: Odd\nplatform: The\ninitiative: With\n")

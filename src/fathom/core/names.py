@@ -1,7 +1,7 @@
 """Naming styles: what the web UI calls things (F-050, ADR-0015, ADR-0019).
 
-A style is one small YAML file of words. The built-in ones (plain, formal,
-nautical) are in ``resources/names/`` and the web app is built from the same
+A style is one small YAML file of words. The built-in ones (``BUILTIN``)
+are in ``resources/names/`` and the web app is built from the same
 files; the owner's own are in ``<home>/names/<id>.yaml``. An own style starts
 from a built-in one (``base``) and holds only the words it changes, so a word
 added to Fathom later has a value in every style.
@@ -28,8 +28,15 @@ from ruamel.yaml import YAML
 from ruamel.yaml.error import YAMLError
 from slugify import slugify
 
-BUILTIN = ("plain", "formal", "nautical")
-PICTURES = ("none", "fleet-map")
+BUILTIN = (
+    "plain",
+    "formal",
+    "nautical",
+    "galaxy",
+    "epic-quest",
+    "pirates",
+)
+PICTURES = ("none", "fleet-map", "star-map", "quest-map", "treasure-map")
 MAX_WORD = 40
 MAX_HINT = 160
 MAX_BYTES = 64_000

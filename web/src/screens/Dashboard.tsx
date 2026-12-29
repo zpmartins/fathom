@@ -24,6 +24,7 @@ import {
 import { Files } from "../components/Files";
 import { WorklogCard } from "../components/worklog";
 import { FleetLegend, FleetMap } from "../components/fleetmap";
+import { sceneOf } from "../components/mapscenes";
 import { lower, useNames, type Names } from "../naming";
 
 type Task = {
@@ -659,7 +660,8 @@ function Header({ b, n, kind, onOpenPage, extra }: { b: Base; n: Names; kind: st
 }
 
 function InitiativeView({ d, n, stem, setView, onOpenPage, onOpenWorklog }: Props & { stem: string; onOpenPage: (p: string) => void; onOpenWorklog?: (f: WorklogFilter) => void }) {
-  const map = n.picture === "fleet-map";
+  const map = n.picture !== "none";
+  const scene = sceneOf(n.picture);
   const i = d.initiatives.find((x) => x.stem === stem);
   if (!i) return <div className="empty">Not found.</div>;
   const today = d.today;
@@ -712,16 +714,16 @@ function InitiativeView({ d, n, stem, setView, onOpenPage, onOpenWorklog }: Prop
   const last = i.milestones.at(-1);
   const fleet = (
     <section className="card">
-      <h3>Fleet map</h3>
+      <h3>{scene.heading}</h3>
       <p className="muted small">
-        Each {lower(n.platform)} sails from its home anchorage toward the {lower(n.goal)}. How far it has come is the
-        share of its {lower(n.tasks)} done.
+        Each {lower(n.platform)} {scene.travels} {lower(n.goal)}. How far it has come is the share of
+        its {lower(n.tasks)} done.
       </p>
       <FleetLegend n={n} />
       <FleetMap
         n={n}
-        title={`Chart of ${i.title}`}
-        label={`${i.title}: fleet map`}
+        title={`${scene.chart} ${i.title}`}
+        label={`${i.title}: ${scene.name}`}
         port={last?.name ?? n.goal}
         portSub={last ? `${n.goal} · ${fmtDue(last.date)}` : undefined}
         ships={[
@@ -740,7 +742,7 @@ function InitiativeView({ d, n, stem, setView, onOpenPage, onOpenWorklog }: Prop
           ...(i.no_platform.done.length + i.no_platform.open.length > 0
             ? [(() => {
                 const rs = split([...i.no_platform.done, ...i.no_platform.open], today);
-                return { key: "_none", title: `No ${lower(n.platform)}`, sub: "in the dinghy", dinghy: true, done: rs.done, open: rs.open, overdue: rs.overdue };
+                return { key: "_none", title: `No ${lower(n.platform)}`, sub: scene.loose, dinghy: true, done: rs.done, open: rs.open, overdue: rs.overdue };
               })()]
             : []),
         ]}

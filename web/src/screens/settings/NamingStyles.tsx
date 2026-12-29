@@ -47,7 +47,13 @@ export const WORD_GROUPS: { title: string; keys: Key[] }[] = [
 ];
 
 const GROUP_LABEL: Record<Group, string> = { status: "Health", state: "Progress", phase: "Phase" };
-const PICTURE_LABEL: Record<Picture, string> = { none: "No picture", "fleet-map": "Fleet map (a sea chart)" };
+const PICTURE_LABEL: Record<Picture, string> = {
+  none: "No picture",
+  "fleet-map": "Fleet map (a sea chart)",
+  "star-map": "Star map (starships between planets)",
+  "quest-map": "Quest map (travellers on a long road)",
+  "treasure-map": "Treasure map (pirate galleons)",
+};
 
 const split = (key: Key) => key.split(".") as [Group, string] | [WordKey];
 

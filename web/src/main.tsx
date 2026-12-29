@@ -4,6 +4,7 @@ import { App } from "./App";
 import { captureToken } from "./api";
 import "./style.css";
 import "./palettes.css";
+import "./pictures.css";
 import { applyPalette } from "./palette";
 import { applyTheme } from "./theme";
 

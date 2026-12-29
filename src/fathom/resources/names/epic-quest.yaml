@@ -1,0 +1,64 @@
+# Names in the web UI: A long road through old lands, with the quest map.
+# The format is in docs/architecture/configuration.md (Naming styles).
+title: Epic quest
+hint: Quests of companies from many realms, on a long road; fellowships
+picture: quest-map
+
+# Screens
+today: Dawn
+chat: Counsel
+knowledge: Lore
+dashboard: Watchtower
+activity: Annals
+worklog: Journal
+settings: Forge
+waiting: At the gate
+meetings: Moots
+meeting: Moot
+decisions: Decrees
+workflows: Marching orders
+approval_stop: Gatekeeper's word
+offer_to_tools: Lend to other realms
+people: Folk
+graph: Old maps
+
+# Work
+initiative: Quest
+initiatives: Quests
+platform: Realm
+platforms: Realms
+
+# Communities
+community: Fellowship
+communities: Fellowships
+communities_hint: Fellowships of folk from every realm, who share one craft
+host: Steward
+members: Companions
+cadence: Gathers
+last_met: Last gathering
+
+# To-dos and people
+task: Errand
+tasks: Errands
+milestones: Waymarks
+next_milestone: Next waymark
+overview: All the realms
+goal: Journey's end
+team: Company
+role: Calling
+owner: Bearer
+contacts: Folk of the realm
+
+# Status words, by the value in the vault
+status:
+  green: Clear road
+  amber: Shadows gather
+  red: Under siege
+state:
+  not-started: At home
+  in-progress: On the road
+  closed: Journey done
+phase:
+  planned: Foretold
+  active: Under way
+  closed: Told in song

@@ -607,7 +607,15 @@ Next: [troubleshooting](troubleshooting.md).
 
 ## Use your own words
 
-Settings → Appearance → **Names** decides what the screens call things: plain (goals, projects), formal (initiatives, platforms), nautical, or your own.
+Settings → Appearance → **Names** decides what the screens call things: plain (goals, projects), formal (initiatives, platforms), nautical, or your own. Three more are for fun: **Galaxy** (missions, starships), **Epic quest** (quests, realms) and **Pirates** (voyages, galleons). Each draws its own map on a goal's page, and has colours to match under **Colours**: Starfield, Old map and Black flag.
+
+![The star map: each project flies toward the goal's destination](images/naming-styles/2-star-map-dark.png)
+
+![The quest map](images/naming-styles/3-quest-map-light.png)
+
+![The treasure map](images/naming-styles/4-treasure-map-light.png)
+
+To make a style of your own:
 
 1. Pick the style closest to what you want, then press **New style**.
 2. Give it a name and fill in the words you want to change. Leave the rest empty: the grey text is what you get.
