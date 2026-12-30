@@ -6,6 +6,7 @@ All notable changes to the product. Newest first.
 
 - **Docs:** choosing a demo video on the front page now starts it, in a small player page (`docs/watch/`) served by GitHub Pages. Before, it opened the file's page on GitHub.
 - **Docs:** a new demo video, just for fun: a day with a made-up pirate crew, in the Pirates theme.
+- **Docs:** a new demo video about workflows: the kinds of steps, making one, a dry run, a run with a branch, and examples.
 
 ## 0.4.0 (2026-12-30)
 

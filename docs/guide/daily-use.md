@@ -473,6 +473,8 @@ To see or change what Fathom may do without asking, open Settings → Approvals.
 
 ## Chain agents in a workflow
 
+[Watch it in three minutes](https://zpmartins.github.io/fathom/watch/#6-workflows).
+
 Some work is always the same chain: gather, draft, let you read it, file it. Settings → **Workflows** → **New workflow** draws it as steps: an **agent step** (a prompt to an agent or to Fathom; its reply feeds the next step), **your check** (the run waits until you press **Go on** or **Stop here**) and a **branch** (if the reply says "blocked", go to another step). The diagram redraws as you type, and Save waits until the workflow makes sense.
 
 ![A workflow and its diagram](images/workflows/1-card-light.png)
