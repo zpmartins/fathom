@@ -2,6 +2,10 @@
 
 All notable changes to the product. Newest first.
 
+## Unreleased
+
+- **Docs:** choosing a demo video on the front page now starts it, in a small player page (`docs/watch/`) served by GitHub Pages. Before, it opened the file's page on GitHub.
+
 ## 0.4.0 (2026-12-30)
 
 Limits on what your agents may spend, three new themes, and a clean way to import the same notes again.
