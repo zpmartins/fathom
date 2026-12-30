@@ -49,6 +49,10 @@ Short videos, narrated in English and captioned. They show the made-up company t
     <td><a href="https://zpmartins.github.io/fathom/watch/#5-stay-in-control"><b>Stay in control</b></a> (1:26)<br>Approvals, undo, your own agents and your own look.</td>
   </tr>
   <tr>
+    <td width="36%"><a href="https://zpmartins.github.io/fathom/watch/#6-workflows"><img src="docs/images/demo-videos/6-workflows.jpg" alt="Play the video: Workflows, 2:58" width="100%"></a></td>
+    <td><a href="https://zpmartins.github.io/fathom/watch/#6-workflows"><b>Workflows</b></a> (2:58)<br>Chains of agent steps with your check in the middle: how to make one, try it, run it, and what to use it for.</td>
+  </tr>
+  <tr>
     <td width="36%"><a href="https://zpmartins.github.io/fathom/watch/#7-pirate-day"><img src="docs/images/demo-videos/7-pirate-day.jpg" alt="Play the video: A pirate crew's day, 2:55" width="100%"></a></td>
     <td><a href="https://zpmartins.github.io/fathom/watch/#7-pirate-day"><b>A pirate crew's day</b></a> (2:55)<br>Just for fun: capture ships, sell them, and get a better price, with a parrot that talks too much.</td>
   </tr>
