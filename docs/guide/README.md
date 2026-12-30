@@ -8,6 +8,7 @@ If you want to know how Fathom is built, read the [architecture docs](../archite
 |---|---|
 | [Getting started](getting-started.md) | You are installing Fathom for the first time. |
 | [Choose your model](choose-a-model.md) | You are setting up a model: any OpenAI-compatible server, Anthropic, OpenAI, or one on your computer. |
+| [Demo videos](https://zpmartins.github.io/fathom/watch/) | You want to watch it first: seven short videos, from a quick tour to workflows. |
 | [Fathom in pictures](visual-tour.md) | You want to see how it all works, in ten diagrams. |
 | [Tutorials](tutorials/README.md) | You want to see Fathom in use: eight short stories aboard a ferry company, plus [a working day](tutorials/a-working-day.md). |
 | [How it fits together](how-it-fits-together.md) | You want to know what each page type is, who writes it, and how pages link. |

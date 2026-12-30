@@ -168,3 +168,22 @@ def test_front_page_videos_open_the_player():
     for name in videos:
         assert (docs / "images" / "demo-videos" / f"{name}.jpg").exists()
     assert (docs / ".nojekyll").exists()  # Pages serves docs/ as it is
+
+
+def test_docs_name_demo_videos_as_the_player_does():
+    """A link to one video uses its title and length; a count of them is right."""
+    page = (ROOT / "docs" / "watch" / "index.html").read_text(encoding="utf-8")
+    demos = {
+        i: (title, length)
+        for i, title, length in re.findall(r'\["(\d[\w-]+)", "([^"]+)", "([\d:]+)"', page)
+    }
+    words = {5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine", 10: "ten"}
+    for doc in (ROOT / "docs").rglob("*.md"):
+        text = doc.read_text(encoding="utf-8")
+        for title, vid, length in re.findall(
+            r"\[([^\]]+)\]\(https://[\w.]+/fathom/watch/#([\w-]+)\) \(([\d:]+)\)", text
+        ):
+            assert demos.get(vid) == (title, length), f"{doc.name}: {vid}"
+        for line in text.splitlines():
+            if "/fathom/watch/)" in line and (n := re.search(r"\b(\w+) short", line)):
+                assert n[1] == words[len(demos)], f"{doc.name}: {line}"

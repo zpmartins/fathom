@@ -8,6 +8,7 @@ All notable changes to the product. Newest first.
 - **Docs:** a new demo video, just for fun: a day with a made-up pirate crew, in the Pirates theme.
 - **Internal:** Mermaid 13 draws the diagrams, and five Python libraries are newer. Diagrams look a little different (squarer lines, no shadows); your diagram source does not change.
 - **Docs:** a new demo video about workflows: the kinds of steps, making one, a dry run, a run with a branch, and examples.
+- **Docs:** the documentation map and the user guide link to the demo videos, each next to the part it shows.
 
 ## 0.4.0 (2026-12-30)
 

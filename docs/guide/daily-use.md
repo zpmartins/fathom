@@ -6,6 +6,8 @@ Fathom only changes your vault through a session. Each session ends with one git
 
 ## Start your day
 
+Video: [Start the day](https://zpmartins.github.io/fathom/watch/#2-start-the-day) (1:22).
+
 Open the web UI (`fathom serve` prints its address). It opens on **Today**: your calendar for the day, what is due or overdue, what waits for you, meetings whose notes are still to write, and the daily brief. Each meeting has **Join** (when it has an online meeting link) and **Start notes**, which opens Meetings with the title and attendees filled in and the notes linked to the event.
 
 The calendar comes from your calendar MCP server through one agent turn. The scheduled `daily-brief` routine reads it each morning; **Refresh** reads it again. In a terminal:
@@ -92,6 +94,8 @@ fathom search "certificate incident" --recent
 You see a ranked list of pages. The pages that the other results link to come first, and up to three closely linked pages that did not match the words are added after them, marked "linked to …". `--until` ends a period, and `--recent` puts the newest pages first. Chat uses the same options when you ask about a period or "the latest". You can filter by `--type`, `--initiative`, `--platform`, `--community` and `--person`, and cap the list with `--limit`. If the embedding model is not reachable, the first line says `(keyword search: ...)`. Results still come back.
 
 ## Capture a meeting and review it
+
+Video: [Meetings](https://zpmartins.github.io/fathom/watch/#3-meetings) (1:11).
 
 During the meeting, type quick lines:
 
@@ -269,6 +273,8 @@ fathom people merge "Ana Silva" "A. Silva"
 
 ## Look at the graph
 
+Video: [Where things stand](https://zpmartins.github.io/fathom/watch/#4-where-things-stand) (1:05).
+
 ```bash
 fathom graph
 fathom graph --focus cloud-migration
@@ -365,6 +371,8 @@ Fathom handles each new email on its own: it saves the ones that matter, files t
 To change how your inbox is handled, copy the built-in routine (`src/fathom/resources/routines/inbox.md` in the Fathom code folder) to `~/.fathom/routines/inbox.md` and edit it. Its text is given to Fathom with every email.
 
 ## Answer what is waiting
+
+Video: [Stay in control](https://zpmartins.github.io/fathom/watch/#5-stay-in-control) (1:26).
 
 ```bash
 fathom chat
@@ -473,7 +481,7 @@ To see or change what Fathom may do without asking, open Settings → Approvals.
 
 ## Chain agents in a workflow
 
-[Watch it in three minutes](https://zpmartins.github.io/fathom/watch/#6-workflows).
+Video: [Workflows](https://zpmartins.github.io/fathom/watch/#6-workflows) (2:58).
 
 Some work is always the same chain: gather, draft, let you read it, file it. Settings → **Workflows** → **New workflow** draws it as steps: an **agent step** (a prompt to an agent or to Fathom; its reply feeds the next step), **your check** (the run waits until you press **Go on** or **Stop here**) and a **branch** (if the reply says "blocked", go to another step). The diagram redraws as you type, and Save waits until the workflow makes sense.
 
