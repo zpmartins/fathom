@@ -25,28 +25,28 @@ Every screenshot on this page shows the made-up company that `fathom demo` creat
 
 ## Watch the demos
 
-Five short videos, narrated in English and captioned, about seven minutes in all. They show the made-up company that `fathom demo` creates. Choose one to open its MP4 file.
+Five short videos, narrated in English and captioned, about seven minutes in all. They show the made-up company that `fathom demo` creates. Choose one and it starts to play. If your browser starts it without sound, press **Turn sound on**. The files are in [docs/videos](docs/videos).
 
 <table>
   <tr>
-    <td width="36%"><a href="docs/videos/1-meet-fathom.mp4"><img src="docs/images/demo-videos/1-meet-fathom.jpg" alt="Play the video: Meet Fathom, 1:40" width="100%"></a></td>
-    <td><a href="docs/videos/1-meet-fathom.mp4"><b>Meet Fathom</b></a> (1:40)<br>What it is, a quick tour, and how to try it. Start here.</td>
+    <td width="36%"><a href="https://zpmartins.github.io/fathom/watch/#1-meet-fathom"><img src="docs/images/demo-videos/1-meet-fathom.jpg" alt="Play the video: Meet Fathom, 1:40" width="100%"></a></td>
+    <td><a href="https://zpmartins.github.io/fathom/watch/#1-meet-fathom"><b>Meet Fathom</b></a> (1:40)<br>What it is, a quick tour, and how to try it. Start here.</td>
   </tr>
   <tr>
-    <td width="36%"><a href="docs/videos/2-start-the-day.mp4"><img src="docs/images/demo-videos/2-start-the-day.jpg" alt="Play the video: Start the day, 1:22" width="100%"></a></td>
-    <td><a href="docs/videos/2-start-the-day.mp4"><b>Start the day</b></a> (1:22)<br>Today, meeting prep, quick capture, to-dos and the worklog.</td>
+    <td width="36%"><a href="https://zpmartins.github.io/fathom/watch/#2-start-the-day"><img src="docs/images/demo-videos/2-start-the-day.jpg" alt="Play the video: Start the day, 1:22" width="100%"></a></td>
+    <td><a href="https://zpmartins.github.io/fathom/watch/#2-start-the-day"><b>Start the day</b></a> (1:22)<br>Today, meeting prep, quick capture, to-dos and the worklog.</td>
   </tr>
   <tr>
-    <td width="36%"><a href="docs/videos/3-meetings.mp4"><img src="docs/images/demo-videos/3-meetings.jpg" alt="Play the video: Meetings, 1:11" width="100%"></a></td>
-    <td><a href="docs/videos/3-meetings.mp4"><b>Meetings</b></a> (1:11)<br>Live notes, the finished notes, and 1:1s.</td>
+    <td width="36%"><a href="https://zpmartins.github.io/fathom/watch/#3-meetings"><img src="docs/images/demo-videos/3-meetings.jpg" alt="Play the video: Meetings, 1:11" width="100%"></a></td>
+    <td><a href="https://zpmartins.github.io/fathom/watch/#3-meetings"><b>Meetings</b></a> (1:11)<br>Live notes, the finished notes, and 1:1s.</td>
   </tr>
   <tr>
-    <td width="36%"><a href="docs/videos/4-where-things-stand.mp4"><img src="docs/images/demo-videos/4-where-things-stand.jpg" alt="Play the video: Where things stand, 1:05" width="100%"></a></td>
-    <td><a href="docs/videos/4-where-things-stand.mp4"><b>Where things stand</b></a> (1:05)<br>Dashboards, an answer with its sources, search and connections.</td>
+    <td width="36%"><a href="https://zpmartins.github.io/fathom/watch/#4-where-things-stand"><img src="docs/images/demo-videos/4-where-things-stand.jpg" alt="Play the video: Where things stand, 1:05" width="100%"></a></td>
+    <td><a href="https://zpmartins.github.io/fathom/watch/#4-where-things-stand"><b>Where things stand</b></a> (1:05)<br>Dashboards, an answer with its sources, search and connections.</td>
   </tr>
   <tr>
-    <td width="36%"><a href="docs/videos/5-stay-in-control.mp4"><img src="docs/images/demo-videos/5-stay-in-control.jpg" alt="Play the video: Stay in control, 1:26" width="100%"></a></td>
-    <td><a href="docs/videos/5-stay-in-control.mp4"><b>Stay in control</b></a> (1:26)<br>Approvals, undo, your own agents and your own look.</td>
+    <td width="36%"><a href="https://zpmartins.github.io/fathom/watch/#5-stay-in-control"><img src="docs/images/demo-videos/5-stay-in-control.jpg" alt="Play the video: Stay in control, 1:26" width="100%"></a></td>
+    <td><a href="https://zpmartins.github.io/fathom/watch/#5-stay-in-control"><b>Stay in control</b></a> (1:26)<br>Approvals, undo, your own agents and your own look.</td>
   </tr>
 </table>
 

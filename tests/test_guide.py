@@ -154,3 +154,17 @@ def test_front_page_images_come_in_light_and_dark():
             .replace("-@", "-dark")
         )
         assert twin in pictures, f"{name} has no {twin}"
+
+
+def test_front_page_videos_open_the_player():
+    """The player page is on GitHub Pages, so the link test above skips it."""
+    docs = ROOT / "docs"
+    text = (ROOT / "README.md").read_text(encoding="utf-8")
+    page = (docs / "watch" / "index.html").read_text(encoding="utf-8")
+    linked = re.findall(r'href="https://[\w.]+/fathom/watch/#([^"]+)"', text)
+    videos = {p.stem for p in (docs / "videos").glob("*.mp4")}
+    assert videos and set(linked) == videos
+    assert set(re.findall(r'\["(\d[\w-]+)",', page)) == videos
+    for name in videos:
+        assert (docs / "images" / "demo-videos" / f"{name}.jpg").exists()
+    assert (docs / ".nojekyll").exists()  # Pages serves docs/ as it is
