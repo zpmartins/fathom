@@ -42,12 +42,15 @@ function colours(): Record<string, string> {
 
 function themeConfig() {
   const c = colours();
+  // By name, not "inherit": Mermaid measures labels in this font to size the boxes.
+  const fontFamily = getComputedStyle(document.body).fontFamily || "sans-serif";
   return {
     theme: "base" as const,
+    fontFamily,
     darkMode: isDark(),
     themeVariables: {
       darkMode: isDark(),
-      fontFamily: "inherit",
+      fontFamily,
       background: c.card,
       primaryColor: c.soft,
       primaryBorderColor: c.tide,
@@ -99,10 +102,10 @@ export function renderDiagram(source: string): Promise<DiagramResult> {
         loading = null; // try again next time (a dropped connection, a new build)
         return { error: `the diagram drawer could not load (${(e as Error)?.message ?? e})` };
       }
-      // Plain SVG text labels (no HTML inside foreignObject): they survive
-      // DOMPurify's SVG profile intact and can't carry markup.
+      // Labels are plain SVG text (Mermaid 13 draws HTML labels only with a
+      // plugin Fathom doesn't add), so they survive DOMPurify's SVG profile.
       // Wider text before a label wraps, so a name like partner-research stays whole.
-      mermaid.initialize({ startOnLoad: false, securityLevel: "strict", htmlLabels: false, flowchart: { wrappingWidth: 280 }, ...theme });
+      mermaid.initialize({ startOnLoad: false, securityLevel: "strict", flowchart: { wrappingWidth: 280 }, ...theme });
       // parse first: a bad diagram then fails without leaving an error
       // drawing in the page.
       await mermaid.parse(source);
