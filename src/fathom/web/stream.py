@@ -34,6 +34,7 @@ from fathom.core.session import OnEvent, SessionResult, ShouldStop, TurnEvent
 from fathom.core.usage import BudgetExceeded
 from fathom.web.redact import redactor_for, shorten
 
+CHAT = "a chat reply"  # what TurnLock.what says during a chat turn
 TurnFn = Callable[[OnEvent, ShouldStop], SessionResult]
 
 
@@ -82,6 +83,7 @@ class TurnStops:
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self._flags: dict[str, threading.Event] = {}
+        self._tool: str | None = None  # turns run one at a time
 
     def start(self, thread_id: str) -> threading.Event | None:
         """A Stop flag for a new turn, or None if one runs on the thread."""
@@ -96,6 +98,7 @@ class TurnStops:
         with self._lock:
             if self._flags.get(thread_id) is flag:
                 del self._flags[thread_id]
+                self._tool = None
 
     def stop(self, thread_id: str) -> bool:
         with self._lock:
@@ -108,6 +111,23 @@ class TurnStops:
     def running(self) -> list[str]:
         with self._lock:
             return sorted(self._flags)
+
+    def note(self, event: TurnEvent) -> None:
+        """Keep the tool the running turn is using, from its events."""
+        kind = event.get("type")
+        if kind == "tool_call":
+            self._tool = str(event.get("name") or "") or None
+        elif kind in ("tool_result", "token"):
+            self._tool = None
+
+    def unfinished(self) -> str | None:
+        """The running and waiting chat turns in words, None without any."""
+        n = len(self.running())
+        if not n:
+            return None
+        what = CHAT if n == 1 else f"{n} chat replies"
+        tool = self._tool
+        return f"{what} (using {tool})" if tool else what
 
 
 def _sse(data: Any) -> str:
@@ -137,6 +157,7 @@ def stream_turn(
 
     def on_event(e: TurnEvent) -> None:
         kind = e.get("type")
+        stops.note(e)
         if kind == "token":
             reply = buffer.add(str(e.get("id") or ""), str(e.get("text") or ""))
             if reply is not None:
@@ -158,7 +179,7 @@ def stream_turn(
 
     def work() -> None:
         try:
-            with turn_lock.turn():
+            with turn_lock.turn(CHAT):
                 try:
                     if flag.is_set():
                         result = SessionResult(None, None, None, stopped=True)

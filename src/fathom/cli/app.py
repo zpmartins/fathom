@@ -837,25 +837,39 @@ def _serve_until_interrupted(
 ) -> None:
     """Resume the (paused) scheduler; block until Ctrl-C or SIGTERM.
 
-    Both stop the web UI (letting a running turn finish), stop scheduling new
-    jobs and wait for a running routine to finish, so its session commits
-    (``(incomplete)`` included) and no edits are left dirty.
+    Both start nothing new, then wait for a running turn or routine to finish,
+    so its session commits (``(incomplete)`` included) and no edits are left
+    dirty. The terminal says what is being waited for, and a second Ctrl-C
+    quits without waiting (``fathom.cli.stopping``).
     ``stop`` is the event the SIGTERM handler sets (a test sets it directly).
     """
+    from fathom.cli.stopping import CtrlC, stop_serving
+
     stop = stop if stop is not None else threading.Event()
     previous = signal.signal(signal.SIGTERM, lambda _signum, _frame: stop.set())
+    ctrl_c = CtrlC()
     try:
-        scheduler.resume()
-        stop.wait()
-    except KeyboardInterrupt:
-        pass
-    finally:
-        signal.signal(signal.SIGTERM, previous)
         try:
-            if web is not None:
-                web.stop()
+            ctrl_c.install()
+            scheduler.resume()
+            stop.wait()
+            ctrl_c.stopping = True
+        except KeyboardInterrupt:
+            pass
         finally:
-            scheduler.shutdown(wait=True)
+            ctrl_c.stopping = True
+            signal.signal(signal.SIGTERM, previous)
+            console = Console()
+            stop_serving(
+                scheduler,
+                web,
+                functools.partial(
+                    console.print, markup=False, highlight=False, soft_wrap=True
+                ),
+                can_press=_stdout_is_terminal(),
+            )
+    finally:
+        ctrl_c.restore()
 
 
 @routines_app.command("list")

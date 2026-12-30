@@ -91,7 +91,7 @@ def workflows_router(state: Any) -> APIRouter:
         return {"deleted": name}
 
     def turn(fn: Any) -> dict[str, Any]:
-        with state.turn_lock.turn():
+        with state.turn_lock.turn("a workflow run"):
             try:
                 run = fn(state.session())
             except wfm.WorkflowError as e:

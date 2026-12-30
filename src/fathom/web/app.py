@@ -16,7 +16,9 @@ scheduler's routines and from ``fathom chat``.
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
+import functools
 import hashlib
 import json
 import logging
@@ -68,7 +70,7 @@ from fathom.web.network_api import network_router
 from fathom.web.redact import redactor_for, shorten
 from fathom.web.remote_agents_api import remote_agents_router
 from fathom.web.settings_api import settings_router
-from fathom.web.stream import TurnStops, stream_turn
+from fathom.web.stream import CHAT, TurnStops, stream_turn
 from fathom.web.today_api import today_router
 from fathom.web.work_api import work_router
 from fathom.web.workflows_api import workflows_router
@@ -363,6 +365,7 @@ class TurnLock:
         self._before_release = before_release
         self._before_turn = before_turn
         self.in_turn = False
+        self.what = ""  # the running turn, in words
 
     def acquire(self, blocking: bool = True, timeout: float = -1) -> bool:
         return self._lock.acquire(blocking, timeout)
@@ -377,9 +380,11 @@ class TurnLock:
         return self._lock.locked()
 
     @contextlib.contextmanager
-    def turn(self) -> Iterator[None]:
-        """Hold the lock for a model turn (``in_turn`` says so meanwhile)."""
+    def turn(self, what: str = "an agent run") -> Iterator[None]:
+        """Hold the lock for a model turn (``in_turn`` says so meanwhile, and
+        ``what`` names it for whoever waits)."""
         with self:
+            self.what = what
             self.in_turn = True
             try:
                 self._before_turn()
@@ -438,6 +443,15 @@ class WebState:
                 self._search_model = search_setting(self.home)
                 self._session = self.factory(self.home)
             return self._session
+
+    def unfinished(self) -> list[str]:
+        """The turns running or waiting to run, in words (for a shutdown)."""
+        chats = self.stops.unfinished()
+        out = [chats] if chats else []
+        lock = self.turn_lock
+        if lock.in_turn and not (chats and lock.what == CHAT):
+            out.append(lock.what)
+        return out
 
     def model_ready(self) -> bool:
         """Can the default model be tried (``fathom.core.model_setup``)?"""
@@ -522,11 +536,40 @@ class WebState:
 
 
 class _BearerGate:
-    """An ASGI app that passes only requests carrying ``Bearer <token>``."""
+    """An ASGI app that passes only requests carrying ``Bearer <token>``.
+
+    ``ending`` is set when the server stops. An MCP client that is connected
+    keeps one request open to hear of changes, which never ends by itself;
+    it is told the connection is gone, while tool calls run to their end."""
 
     def __init__(self, inner: Any, token: str) -> None:
         self.inner = inner
         self.token = token
+        self.ending = asyncio.Event()
+
+    @staticmethod
+    def _listens(scope: Any) -> bool:
+        """A request that only waits for news: GET, or since protocol
+        2026-07-28 the method the ``Mcp-Method`` header names."""
+        return scope.get("method") == "GET" or any(
+            k == b"mcp-method" and v == b"subscriptions/listen"
+            for k, v in scope.get("headers", [])
+        )
+
+    async def _until_ending(self, receive: Any) -> Any:
+        """The next message, or a disconnect as soon as the server stops."""
+        message = asyncio.ensure_future(receive())
+        ending = asyncio.ensure_future(self.ending.wait())
+        try:
+            await asyncio.wait(
+                (message, ending), return_when=asyncio.FIRST_COMPLETED
+            )
+            if message.done():
+                return message.result()
+            return {"type": "http.disconnect"}
+        finally:
+            message.cancel()
+            ending.cancel()
 
     async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
         header = None
@@ -542,6 +585,8 @@ class _BearerGate:
             )
             await response(scope, receive, send)
             return
+        if self._listens(scope):
+            receive = functools.partial(self._until_ending, receive)
         await self.inner(scope, receive, send)
 
 
@@ -558,6 +603,7 @@ def _mcp_turner(state: WebState) -> Callable[[Callable[[FathomSession], Any]], A
             if lock.in_turn or time.monotonic() > deadline:
                 raise Busy()
         try:
+            lock.what = "an agent run asked for by an MCP client"
             lock.in_turn = True
             try:
                 state._take_up_model()
@@ -570,7 +616,7 @@ def _mcp_turner(state: WebState) -> Callable[[Callable[[FathomSession], Any]], A
     return turner
 
 
-def _mcp_route(home: Path, token: str, state: WebState) -> tuple[Any, Any]:
+def _mcp_route(home: Path, token: str, state: WebState) -> tuple[Any, Any, _BearerGate]:
     """Fathom's MCP server and its ``/mcp`` route behind the MCP token."""
     from mcp.server.transport_security import TransportSecuritySettings
     from starlette.routing import Route
@@ -587,7 +633,8 @@ def _mcp_route(home: Path, token: str, state: WebState) -> tuple[Any, Any]:
         ),
     )
     inner = next(r for r in web.routes if getattr(r, "path", "") == "/mcp")
-    return server, Route("/mcp", endpoint=_BearerGate(inner.app, token))  # pyright: ignore[reportAttributeAccessIssue] (mounted sub-app routes)
+    gate = _BearerGate(inner.app, token)  # pyright: ignore[reportAttributeAccessIssue] (mounted sub-app routes)
+    return server, Route("/mcp", endpoint=gate), gate
 
 
 def create_app(
@@ -617,6 +664,14 @@ def create_app(
 
     @contextlib.asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        if mcp is not None:
+            loop, ending = asyncio.get_running_loop(), mcp[2].ending
+
+            def end_listening() -> None:  # called from another thread
+                with contextlib.suppress(RuntimeError):  # the loop has closed
+                    loop.call_soon_threadsafe(ending.set)
+
+            _app.state.end_listening = end_listening
         try:
             if mcp is None:
                 yield
@@ -637,6 +692,7 @@ def create_app(
         default_response_class=response_class,
     )
     app.state.web = state
+    app.state.end_listening = lambda: None  # see lifespan
     if mcp is not None:
         app.router.routes.insert(0, mcp[1])  # before the UI's catch-all
 
@@ -833,7 +889,7 @@ def create_app(
     def dry_run_turn(body: DryRunIn) -> dict[str, Any]:
         from fathom.core import dry_run
 
-        with state.turn_lock.turn():
+        with state.turn_lock.turn("a dry run"):
             try:
                 report = dry_run.run(
                     state.session(),

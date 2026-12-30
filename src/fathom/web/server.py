@@ -15,7 +15,10 @@ LOOPBACK = {"127.0.0.1", "localhost", "::1"}
 
 
 class WebServer:
-    """uvicorn on its own thread; ``stop`` lets running requests finish."""
+    """uvicorn on its own thread; ``stop`` lets running requests finish.
+
+    ``begin_stop`` asks for that without waiting; ``running`` and
+    ``unfinished`` then say whether, and for what, the server is waiting."""
 
     def __init__(
         self,
@@ -49,8 +52,27 @@ class WebServer:
                 )
             time.sleep(0.05)
 
-    def stop(self) -> None:
+    def begin_stop(self) -> None:
         self.server.should_exit = True
+        # A connected MCP client keeps a request open for as long as it runs.
+        self.app.state.end_listening()
+
+    def running(self) -> bool:
+        return self.thread.is_alive()
+
+    def unfinished(self) -> list[str]:
+        """What a stop waits for, in words; empty once the server ended."""
+        if not self.running():
+            return []
+        if turns := self.app.state.web.unfinished():
+            return turns
+        busy = self.server.server_state
+        if busy.connections or busy.tasks:
+            return ["a request to the web app"]
+        return ["the connections to your MCP servers"]
+
+    def stop(self) -> None:
+        self.begin_stop()
         if self.thread.is_alive():
             self.thread.join()
 

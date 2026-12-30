@@ -26,7 +26,7 @@ fathom agenda                                         # today's calendar events 
 fathom capture "Send Ravi the invoice @Ravi by friday"  # a quick to-do (--note for a note; --file files the notes)
 fathom log "checked the cutover with Priya of the project Tidepool for 45m"  # a worklog line; fathom worklog --week shows the week
 fathom attach "Q4 budget.xlsx" --to atlas --from "Ana Silva"  # keep a file you received with an initiative
-fathom serve                                          # routines on their schedules + the web UI (prints its address)
+fathom serve                                          # routines on their schedules + the web UI (prints its address); Ctrl+C stops it once running work ends, twice quits at once
 fathom digest                                         # what changed this week: tasks, statuses, pages (no model; --save keeps it in wiki/digests/)
 fathom usage                                          # this month's model calls, tokens and cost (prices and a monthly cap: Settings → Usage)
 fathom agents limit librarian --month 2m              # ask me when an agent has used this many tokens (--request: per request; no agent: every request)

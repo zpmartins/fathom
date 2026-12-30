@@ -19,6 +19,7 @@ The `fathom` command-line tool, plus **routines**: named tasks that can be sched
 - **Approvals during routines:** a routine that reaches an `ask`, a question or a note to confirm pauses. In a terminal, `fathom run` asks at once; with `--no-input` (or no terminal) it prints that the routine is waiting. The pending item appears next time in `fathom chat` (or the web UI in Phase 2), and the routine resumes from the same point after the decision.
 - **Notices:** with a `notify:` section in `config.yaml`, a scheduled run that ends `waiting` or `error` (configurable) POSTs a one-line notice, such as an [ntfy](https://ntfy.sh) push to your phone (or JSON for Slack and Gotify). It names the routine and outcome only, with secret values masked; each wait or failure is announced once per thread (`notify-state.json`), and a notice that was not delivered is tried again on the next run; a failed notice never stops the routine. `fathom notify test` checks the setup. See [configuration](../architecture/configuration.md#notifications).
 - **Backup:** with `backup.remote` set, `fathom serve` also runs a `vault backup` job on `backup.schedule` (default `0 3 * * *`): it commits the owner's edits and pushes to the remote, never forcing. A failure is logged in `backup.log` and sends a notice. See [configuration](../architecture/configuration.md#vault-backup).
+- **Stopping `fathom serve`:** Ctrl+C (or SIGTERM) starts nothing new and lets running work finish, so its edits are committed. If that takes more than a moment, the terminal says what it is waiting for (a chat reply and the tool it is using, a scheduled job by name, a workflow run, an MCP client's agent run ...), again when that changes, after 10 seconds, and then every 30 seconds. **A second Ctrl+C quits at once**: the unfinished work is lost, and pages it had already changed stay changed in the vault, to be committed with your own edits at the next turn. Connected MCP clients that are only listening are disconnected and never hold up a stop.
 - **Adding a routine** means adding a file. No code change.
 
 ### The flow in one picture
@@ -42,7 +43,7 @@ sequenceDiagram
   opt outcome in notify.when, not yet announced for this thread
     R-->>R: POST a one-line notice to notify.url
   end
-  Note over S: SIGTERM or Ctrl-C: stop scheduling,<br/>wait for the running routine to commit
+  Note over S: SIGTERM or Ctrl-C: stop scheduling,<br/>say what is unfinished, wait for it to commit<br/>(a second Ctrl-C quits at once)
 ```
 
 ## Acceptance criteria

@@ -193,7 +193,7 @@ You can explore every screen with ten people, four initiatives, four platforms a
 
 ## Use it with your own work
 
-Stop the demo with Ctrl+C and open a new terminal, so that its settings are left behind:
+Stop the demo with Ctrl+C (press it again if you do not want to wait for a running reply) and open a new terminal, so that its settings are left behind:
 
 ```bash
 uv run fathom init --vault ~/Knowledge          # create your vault
