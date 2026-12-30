@@ -25,7 +25,7 @@ Every screenshot on this page shows the made-up company that `fathom demo` creat
 
 ## Watch the demos
 
-Five short videos, narrated in English and captioned, about seven minutes in all. They show the made-up company that `fathom demo` creates. Choose one and it starts to play. If your browser starts it without sound, press **Turn sound on**. The files are in [docs/videos](docs/videos).
+Short videos, narrated in English and captioned. They show the made-up company that `fathom demo` creates, except the last one: that is an equally made-up pirate crew, in the Pirates theme. Choose one and it starts to play. If your browser starts it without sound, press **Turn sound on**. The files are in [docs/videos](docs/videos).
 
 <table>
   <tr>
@@ -47,6 +47,10 @@ Five short videos, narrated in English and captioned, about seven minutes in all
   <tr>
     <td width="36%"><a href="https://zpmartins.github.io/fathom/watch/#5-stay-in-control"><img src="docs/images/demo-videos/5-stay-in-control.jpg" alt="Play the video: Stay in control, 1:26" width="100%"></a></td>
     <td><a href="https://zpmartins.github.io/fathom/watch/#5-stay-in-control"><b>Stay in control</b></a> (1:26)<br>Approvals, undo, your own agents and your own look.</td>
+  </tr>
+  <tr>
+    <td width="36%"><a href="https://zpmartins.github.io/fathom/watch/#7-pirate-day"><img src="docs/images/demo-videos/7-pirate-day.jpg" alt="Play the video: A pirate crew's day, 2:55" width="100%"></a></td>
+    <td><a href="https://zpmartins.github.io/fathom/watch/#7-pirate-day"><b>A pirate crew's day</b></a> (2:55)<br>Just for fun: capture ships, sell them, and get a better price, with a parrot that talks too much.</td>
   </tr>
 </table>
 
