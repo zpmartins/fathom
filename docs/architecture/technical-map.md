@@ -28,7 +28,7 @@ flowchart TB
   srch["Search · search/<br/>hybrid vector + keyword"]
   hub["MCP hub · mcp_hub.py<br/>secret values masked,<br/>offered tools recorded"]
   sysg["Corporate systems · systems.py<br/>limit gate, http_request"]
-  models["Model profiles · models.py<br/>setup wizards (chat, search) · model_setup.py<br/>usage meter and budget · usage.py"]
+  models["Model profiles · models.py<br/>setup wizards (chat, search) · model_setup.py<br/>usage meter and budget · usage.py<br/>limits that ask · limits.py"]
 
   web --> sess
   cli --> sess
@@ -115,7 +115,7 @@ sequenceDiagram
   S-->>C: reply, commit id, warnings
 ```
 
-Every chat-model call goes through the usage meter, which records tokens and cost in `usage.sqlite` and refuses the call once the month's budget is spent.
+Every chat-model call goes through the usage meter, which records tokens and cost in `usage.sqlite` and refuses the call once the month's budget is spent. Before each call, the `TokenLimits` middleware (`limits.py`, on every agent) checks the request, agent and model limits and pauses the turn with a `limit` interrupt when one is reached ([F-052](../features/F-052-token-limits.md)).
 
 ## 3. Storage
 

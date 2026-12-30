@@ -26,6 +26,23 @@ export function InterruptSummary({ intr }: { intr: Interrupt }) {
       </div>
     );
   }
+  if (intr.kind === "limit") {
+    return (
+      <div className="kv">
+        <div>
+          <b>A limit is reached.</b> Fathom waits for you before it uses more.
+        </div>
+        <ul>
+          {(p.limits ?? []).map((l: string) => (
+            <li key={l}>{l}</li>
+          ))}
+        </ul>
+        <div className="muted">
+          {p.agent === "orchestrator" ? "The main agent" : `Agent ${String(p.agent)}`} runs on {String(p.model)}.
+        </div>
+      </div>
+    );
+  }
   const outside: string[] = Array.isArray(p.outside) ? p.outside.map(String) : [];
   return (
     <div className="kv">
@@ -168,6 +185,30 @@ export function AnswerForm({
             Decline
           </button>
         </div>
+        {error && <div className="error">{error}</div>}
+      </div>
+    );
+  }
+
+  if (intr.kind === "limit") {
+    const p = intr.payload;
+    return (
+      <div className="answer">
+        <div className="row">
+          <button className="primary" disabled={busy} onClick={() => send({ type: "go_on" })}>
+            Go on: {String(p.more)} more
+          </button>
+          {p.handover && (
+            <button disabled={busy} onClick={() => send({ type: "handover" })}>
+              Let the main agent finish
+            </button>
+          )}
+          <button disabled={busy} onClick={() => send({ type: "stop" })}>
+            Stop here
+          </button>
+        </div>
+        {p.handover && <div className="muted small">The main agent would finish on {String(p.handover)}.</div>}
+        {busy && <div className="muted">Working…</div>}
         {error && <div className="error">{error}</div>}
       </div>
     );

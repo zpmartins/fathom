@@ -153,7 +153,7 @@ export type Attached = {
 export type Interrupt = {
   thread_id: string;
   id: string | null;
-  kind: "approval" | "question" | "note";
+  kind: "approval" | "question" | "note" | "limit";
   payload: Record<string, any>;
 };
 

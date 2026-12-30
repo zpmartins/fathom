@@ -18,7 +18,7 @@ The file shapes and rules are in [configuration](../architecture/configuration.m
 - **MCP servers:** `mcp.json` in the standard format, with secrets only as `${NAME}` references resolved from `.env` when a server starts. `fathom mcp-servers test` starts each server and lists its tools with the approval decision for each. `mcp_timeout_s` (default 60) bounds a server's start and each call.
 - **Routines:** `routines:` in `config.yaml` gives each routine a cron `schedule` and an `enabled` flag.
 - **Secrets:** stored in `.env`, write-only from the UI.
-- **Usage and budget:** every chat model call is recorded with its tokens, and its cost when the profile has a `price`; `budget.monthly_usd` caps the month's spend, refusing further model calls once it is reached. See [configuration](../architecture/configuration.md#usage-and-the-monthly-budget).
+- **Usage and budget:** every chat model call is recorded with its tokens, and its cost when the profile has a `price`; `budget.monthly_usd` caps the month's spend, refusing further model calls once it is reached. Limits per request, agent and model ask instead ([F-052](F-052-token-limits.md)). See [configuration](../architecture/configuration.md#usage-and-the-monthly-budget).
 - **Vault backup:** `backup.remote` (a private git repository) and `backup.schedule` push the vault there from `fathom serve`, nightly by default; never a force-push, and an HTTPS token only by secret name (`backup.auth_env`). See [configuration](../architecture/configuration.md#vault-backup).
 - **Validation:** every file is checked against a schema before it is saved. A broken file keeps the last valid one active and shows an error.
 

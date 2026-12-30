@@ -8,7 +8,7 @@ import { Drafts } from "../components/Drafts";
 import { Gardener } from "../components/Gardener";
 import { McpCalls } from "../components/McpCalls";
 
-const KIND = { approval: "Approval", question: "Question", note: "Note to confirm" };
+const KIND = { approval: "Approval", question: "Question", note: "Note to confirm", limit: "Token limit" };
 
 const keyOf = (p: Interrupt) => `${p.thread_id}:${p.id}`;
 

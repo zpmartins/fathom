@@ -8,6 +8,12 @@ profile has a ``price`` (US dollars per million tokens), in
 ``BudgetExceeded`` and the turn or routine stops there, until the next month
 or until the cap is raised.
 
+Each call is recorded with its agent and its request: one message to Fathom
+with everything it sets off, across approvals and restarts. The session puts
+the request's id in the run's metadata (``REQUEST_KEY``). The token limits and
+model caps that ask the owner are in ``fathom.core.limits``; here, a model's cap
+only refuses a call made outside a turn, which cannot ask.
+
 Only chat models are metered; embeddings (search) are not. A profile without
 a price is counted in tokens only and never counts toward the cap.
 """
@@ -18,7 +24,7 @@ import contextlib
 import logging
 import sqlite3
 import threading
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -28,9 +34,14 @@ from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.outputs import LLMResult
 
-from fathom.core.config import BudgetCfg, ModelProfile, PriceCfg
+from fathom.core.config import AgentLimitsCfg, BudgetCfg, ModelProfile, PriceCfg
 
 DB_FILE = "usage.sqlite"
+# Run metadata: the request a model call belongs to (the id of its user message).
+REQUEST_KEY = "fathom_request"
+# The main agent's name (``factory.ORCHESTRATOR``; importing it here would be
+# circular). Deep Agents names every other agent in the run's metadata.
+MAIN_AGENT = "orchestrator"
 # Off while ``fathom demo`` drives its offline scripted model: those calls cost
 # nothing and must not be refused by the owner's budget.
 ENABLED = True
@@ -49,14 +60,18 @@ CREATE TABLE IF NOT EXISTS calls (
   cache_read INTEGER NOT NULL,
   cache_write INTEGER NOT NULL,
   cost REAL,
-  thread TEXT
+  thread TEXT,
+  agent TEXT,
+  request TEXT
 );
 CREATE INDEX IF NOT EXISTS calls_month ON calls(month);
 """
+# Added in F-052: a database from before gets the columns (its rows stay NULL).
+_NEW_COLUMNS = ("agent", "request")
 
 
 class BudgetExceeded(Exception):
-    """The month's model spend has reached ``budget.monthly_usd``."""
+    """The month's budget is reached, or a limit where nobody can be asked."""
 
 
 def month_of(when: datetime | None = None) -> str:
@@ -68,10 +83,25 @@ def _db(home: Path) -> Iterator[sqlite3.Connection]:
     conn = sqlite3.connect(Path(home) / DB_FILE, timeout=10)
     try:
         conn.executescript(_SCHEMA)
+        _add_columns(conn)
         yield conn
         conn.commit()
     finally:
         conn.close()
+
+
+def _add_columns(conn: sqlite3.Connection) -> None:
+    have = {r[1] for r in conn.execute("PRAGMA table_info(calls)")}
+    for column in _NEW_COLUMNS:
+        if column in have:
+            continue
+        try:
+            conn.execute(f"ALTER TABLE calls ADD COLUMN {column} TEXT")
+        except sqlite3.OperationalError as e:
+            # another Fathom process added it first
+            if "duplicate column" not in str(e):
+                raise
+    conn.execute("CREATE INDEX IF NOT EXISTS calls_request ON calls(request)")
 
 
 def cost_of(price: PriceCfg | None, usage: dict[str, int]) -> float | None:
@@ -129,11 +159,15 @@ def record(
     cost: float | None,
     thread: str | None = None,
     when: datetime | None = None,
+    agent: str = "",
+    request: str | None = None,
 ) -> None:
     when = when or datetime.now().astimezone()
     with _lock, _db(home) as conn:
         conn.execute(
-            "INSERT INTO calls VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            "INSERT INTO calls (at, month, day, profile, model, input, output,"
+            " cache_read, cache_write, cost, thread, agent, request)"
+            " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (
                 when.isoformat(timespec="seconds"),
                 month_of(when),
@@ -146,6 +180,8 @@ def record(
                 usage.get("cache_write", 0),
                 cost,
                 thread,
+                agent,
+                request,
             ),
         )
 
@@ -182,6 +218,122 @@ def check_budget(home: Path, budget: BudgetCfg) -> None:
             f"${state['cap']:.2f} spent in {month_of()}. Raise budget.monthly_usd "
             "in config.yaml (or Settings → Usage) to continue this month."
         )
+
+
+def used(
+    conn: sqlite3.Connection,
+    *,
+    cost: bool = False,
+    month: str | None = None,
+    request: str | None = None,
+    agent: str | None = None,
+    profile: str | None = None,
+) -> float:
+    """Tokens (input and output), or US dollars, of the calls that match."""
+    tokens, dollars = conn.execute(
+        "SELECT COALESCE(SUM(input + output), 0), COALESCE(SUM(cost), 0) FROM calls"
+        " WHERE (:month IS NULL OR month = :month)"
+        " AND (:request IS NULL OR request = :request)"
+        " AND (:agent IS NULL OR agent = :agent)"
+        " AND (:profile IS NULL OR profile = :profile)",
+        {"month": month, "request": request, "agent": agent, "profile": profile},
+    ).fetchone()
+    return float(dollars if cost else tokens)
+
+
+def by_agent(
+    home: Path, budget: BudgetCfg, month: str | None = None, known: Iterable[str] = ()
+) -> list[dict[str, Any]]:
+    """One row per agent for ``month``: what it used, its largest request and
+    its limits. ``known`` agents get a row without calls too. The name ``""``
+    holds calls outside any agent, and those from before agents were recorded."""
+    month = month or month_of()
+    rows: dict[str, dict[str, Any]] = {}
+
+    def row(agent: str) -> dict[str, Any]:
+        return rows.setdefault(
+            agent,
+            {
+                "agent": agent,
+                "calls": 0,
+                "input": 0,
+                "output": 0,
+                "cache_read": 0,
+                "cost": None,
+                "unpriced_calls": 0,
+                "largest_request": 0,
+                "by_model": [],
+            },
+        )
+
+    for name in (*known, *budget.agents):
+        row(name)
+    if (Path(home) / DB_FILE).exists():
+        with _db(home) as conn:
+            for (
+                agent,
+                profile,
+                calls,
+                inp,
+                outp,
+                cached,
+                cost,
+                unpriced,
+            ) in conn.execute(
+                "SELECT COALESCE(agent, ''), profile, COUNT(*), SUM(input),"
+                " SUM(output), SUM(cache_read), SUM(cost), SUM(cost IS NULL)"
+                " FROM calls WHERE month = ? GROUP BY 1, 2 ORDER BY 7 DESC, 2",
+                (month,),
+            ).fetchall():
+                r = row(agent)
+                r["calls"] += calls
+                r["input"] += inp
+                r["output"] += outp
+                r["cache_read"] += cached
+                r["unpriced_calls"] += unpriced
+                if cost is not None:
+                    r["cost"] = (r["cost"] or 0.0) + cost
+                r["by_model"].append(
+                    {"profile": profile, "tokens": inp + outp, "cost": cost}
+                )
+            for agent, largest in conn.execute(
+                "SELECT agent, MAX(total) FROM (SELECT agent, SUM(input + output)"
+                " AS total FROM calls WHERE month = ? AND request IS NOT NULL"
+                " GROUP BY agent, request) GROUP BY agent",
+                (month,),
+            ).fetchall():
+                row(agent or "")["largest_request"] = largest
+    for name, r in rows.items():
+        limits = budget.agents.get(name) or AgentLimitsCfg.model_validate({})
+        cap = limits.monthly_tokens
+        share = (r["input"] + r["output"]) / cap if cap else None
+        r["monthly_tokens"] = cap
+        r["request_tokens"] = limits.request_tokens
+        r["share"] = share
+        r["level"] = (
+            "ok"
+            if share is None or share < budget.warn_at
+            else "over"
+            if share >= 1
+            else "warn"
+        )
+    return sorted(
+        rows.values(),
+        key=lambda r: (-(r["cost"] or 0), -(r["input"] + r["output"]), r["agent"]),
+    )
+
+
+def largest_request(home: Path, month: str | None = None) -> int:
+    """Tokens of the month's largest request, over all its agents."""
+    if not (Path(home) / DB_FILE).exists():
+        return 0
+    with _db(home) as conn:
+        row = conn.execute(
+            "SELECT MAX(total) FROM (SELECT SUM(input + output) AS total FROM calls"
+            " WHERE month = ? AND request IS NOT NULL GROUP BY request)",
+            (month or month_of(),),
+        ).fetchone()
+    return int(row[0] or 0)
 
 
 def summary(home: Path, month: str | None = None) -> dict[str, Any]:
@@ -255,7 +407,8 @@ class UsageMeter(BaseCallbackHandler):
         self.name = name
         self.profile = profile
         self.budget = budget
-        self._threads: dict[UUID, str | None] = {}
+        # run id → (thread, agent, request)
+        self._runs: dict[UUID, tuple[str | None, str, str | None]] = {}
         self._seen: tuple | None = None
 
     def _refresh(self) -> None:
@@ -277,6 +430,16 @@ class UsageMeter(BaseCallbackHandler):
         except Exception:  # noqa: BLE001 - a broken config keeps the last values
             return
 
+    def _check_cap(self) -> None:
+        """A call outside a turn (a described image, a drafted agent) cannot
+        pause to ask: a reached model cap refuses it."""
+        from fathom.core import limits
+        from fathom.core.config import load_config
+
+        over = limits.reached(self.home, load_config(self.home), "", self.name, None)
+        if over:
+            raise limits.refuse(over)
+
     def on_chat_model_start(
         self,
         serialized: dict[str, Any],
@@ -289,18 +452,25 @@ class UsageMeter(BaseCallbackHandler):
         if not ENABLED:
             return
         self._refresh()
-        if self.budget.monthly_usd is not None:
-            try:
+        meta = metadata or {}
+        thread, request = meta.get("thread_id"), meta.get(REQUEST_KEY)
+        # The main agent has no name of its own; a call outside a turn (a
+        # described image, a drafted agent) belongs to no agent.
+        agent = str(meta.get("lc_agent_name") or (MAIN_AGENT if request else ""))
+        request = str(request) if request else None
+        try:
+            if self.budget.monthly_usd is not None:
                 check_budget(self.home, self.budget)
-            except BudgetExceeded:
-                raise
-            except Exception as e:  # noqa: BLE001 - an unreadable log never stops a turn
-                log.warning("could not check the model budget (%s)", type(e).__name__)
-        thread = (metadata or {}).get("thread_id")
-        self._threads[run_id] = str(thread) if thread else None
+            if request is None and self.profile is not None and self.profile.cap:
+                self._check_cap()
+        except BudgetExceeded:
+            raise
+        except Exception as e:  # noqa: BLE001 - an unreadable log never stops a turn
+            log.warning("could not check the model budget (%s)", type(e).__name__)
+        self._runs[run_id] = (str(thread) if thread else None, agent, request)
 
     def on_llm_end(self, response: LLMResult, *, run_id: UUID, **kwargs: Any) -> None:
-        thread = self._threads.pop(run_id, None)
+        thread, agent, request = self._runs.pop(run_id, (None, "", None))
         if not ENABLED:
             return
         try:
@@ -309,14 +479,23 @@ class UsageMeter(BaseCallbackHandler):
                 return
             price = self.profile.price if self.profile else None
             model = self.profile.model if self.profile else self.name
-            record(self.home, self.name, model, usage, cost_of(price, usage), thread)
+            record(
+                self.home,
+                self.name,
+                model,
+                usage,
+                cost_of(price, usage),
+                thread,
+                agent=agent,
+                request=request,
+            )
         except Exception as e:  # noqa: BLE001 - metering must not break a turn
             log.warning("could not record model usage (%s)", type(e).__name__)
 
     def on_llm_error(
         self, error: BaseException, *, run_id: UUID, **kwargs: Any
     ) -> None:
-        self._threads.pop(run_id, None)
+        self._runs.pop(run_id, None)
 
 
 def meter(

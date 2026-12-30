@@ -46,6 +46,16 @@ class PriceCfg(BaseModel):
     cache_write: float | None = Field(None, ge=0)  # default: the input price
 
 
+class ModelCapCfg(BaseModel):
+    """What one model may use in a month (F-052), in tokens, in US dollars
+    (needs the profile's ``price``), or both. Fathom asks when it is reached."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    monthly_tokens: int | None = Field(None, gt=0)
+    monthly_usd: float | None = Field(None, gt=0)
+
+
 class ModelProfile(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -55,6 +65,7 @@ class ModelProfile(BaseModel):
     api_key_env: str | None = None
     kind: Literal["chat", "embedding"] = "chat"
     price: PriceCfg | None = None
+    cap: ModelCapCfg | None = None
 
 
 class BackupCfg(BaseModel):
@@ -120,13 +131,27 @@ class BackupCfg(BaseModel):
         return v
 
 
+class AgentLimitsCfg(BaseModel):
+    """Token limits of one agent (input and output, as the provider counts)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    monthly_tokens: int | None = Field(None, gt=0)
+    request_tokens: int | None = Field(None, gt=0)
+
+
 class BudgetCfg(BaseModel):
-    """A monthly cap on model spend, counted from the profiles' prices."""
+    """A monthly cap on model spend, counted from the profiles' prices, and
+    token limits (F-052), which need no price."""
 
     model_config = ConfigDict(extra="forbid")
 
     monthly_usd: float | None = Field(None, gt=0)
-    warn_at: float = Field(0.8, gt=0, le=1)  # share of the cap that warns
+    warn_at: float = Field(0.8, gt=0, le=1)  # share of a monthly limit that warns
+    request_tokens: int | None = Field(None, gt=0)  # one request, all its agents
+    # By agent name, "orchestrator" and "general-purpose" included. Kept here,
+    # not in agent.yaml, so a limit never needs a copy of a built-in agent.
+    agents: dict[str, AgentLimitsCfg] = Field(default_factory=dict)
 
 
 class OrchestratorCfg(BaseModel):
@@ -281,7 +306,9 @@ class MailSourceCfg(BaseModel):
     server: str = Field(min_length=1, max_length=100)  # a server in mcp.json
     tool: str = Field(min_length=1, max_length=200)
     args: dict[str, Any] = Field(default_factory=dict)
-    items: str = Field(min_length=1)  # the list of mails; "." when the reply is the list
+    items: str = Field(
+        min_length=1
+    )  # the list of mails; "." when the reply is the list
     id: str = Field(min_length=1)
     subject: str = Field(min_length=1)
     from_: str = Field(min_length=1, alias="from")
@@ -433,8 +460,19 @@ class DraftsCfg(BaseModel):
 # File types a captured mail's attachments may have (F-041): documents,
 # sheets, slides, text and pictures; never programs or archives.
 ATTACHMENT_TYPES = (
-    "pdf", "docx", "xlsx", "pptx", "csv", "txt", "md", "json",
-    "png", "jpg", "jpeg", "gif", "eml",
+    "pdf",
+    "docx",
+    "xlsx",
+    "pptx",
+    "csv",
+    "txt",
+    "md",
+    "json",
+    "png",
+    "jpg",
+    "jpeg",
+    "gif",
+    "eml",
 )
 
 

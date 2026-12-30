@@ -57,7 +57,7 @@ flowchart TB
 | **Owner answers and notes** | Records every answer and approval comment (`owner_answers` in `state.sqlite`); working notes on subject pages, written only from those answers | [vault format](vault-format.md#working-notes) |
 | **Routines and scheduler** | Routine files run by the orchestrator (`fathom run`); the inbox routine runs one thread per email; `fathom serve` runs them on their schedules (APScheduler, in-process) and writes `routines.log` | [F-015](../features/F-015-cli-and-routines.md) |
 | **Attention page** | `wiki/attention.md`: questions and approvals waiting, emails not placed, notes learned, tasks due; refreshed after every session | [vault format](vault-format.md#attention-page) |
-| **Usage and budget** | Records every chat model call's tokens and cost (`usage.sqlite`) and refuses calls once the month's budget is spent | [configuration](configuration.md#usage-and-the-monthly-budget) |
+| **Usage and budget** | Records every chat model call's tokens and cost (`usage.sqlite`) and refuses calls once the month's budget is spent; asks at the limit of a request, an agent or a model | [configuration](configuration.md#usage-and-the-monthly-budget) |
 | **History and undo** | A commit's diff, and undoing it as a new commit (`fathom.core.history`) | [vault format](vault-format.md) |
 | **Notices, backup, digest** | One-line notices when a scheduled routine waits or fails (`notify:`); pushing the vault to a git remote (`backup:`); the weekly "what changed" page (`digest:`), all scheduled by `fathom serve` | [configuration](configuration.md#notifications) |
 | **Notes import** | Copies an Obsidian, Notion or Markdown archive into `raw/imports/` and tracks its ingest, note by note | [F-017](../features/F-017-notes-import.md) |

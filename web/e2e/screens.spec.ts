@@ -132,6 +132,18 @@ test("Settings → Tool decisions lists tools and filters to those that ask", as
   expect(errors).toEqual([]);
 });
 
+test("Settings → Usage lists every agent and opens its limits", async ({ page }) => {
+  const errors = await open(page);
+  await nav(page, "Settings");
+  await settingsTab(page, "Usage");
+  const body = page.locator(".settings-body");
+  await expect(body).toContainText("orchestrator");
+  await body.getByRole("button", { name: "Limits of librarian" }).click();
+  await expect(body.getByRole("group", { name: "Limits of librarian" })).toBeVisible();
+  await expect(body.getByRole("button", { name: "Save limits" }).first()).toBeDisabled();
+  expect(errors).toEqual([]);
+});
+
 test("Settings → Workflows starts empty and offers a new one", async ({ page }) => {
   const errors = await open(page);
   await nav(page, "Settings");

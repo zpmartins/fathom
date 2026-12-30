@@ -182,6 +182,7 @@ def model_profiles(home: Path) -> list[dict[str, Any]]:
                 "key_set": secrets.is_set(key) if key else None,
                 "default": name == cfg.orchestrator.model,
                 "price": p.price.model_dump() if p.price else None,
+                "cap": p.cap.model_dump() if p.cap else None,
                 "used_by": uses.get(name, []),
             }
         )
@@ -246,7 +247,7 @@ def _clean_profile(fields: dict[str, Any]) -> dict[str, Any]:
 def save_model_profile(
     home: Path, name: str, fields: dict[str, Any], create: bool = False
 ) -> list[dict[str, Any]]:
-    """Add (``create``) or change ``models.<name>``; its price is kept.
+    """Add (``create``) or change ``models.<name>``; its price and cap are kept.
 
     A profile in use keeps the kind its users need: the default and agents
     need ``chat``, search needs ``embedding``."""
@@ -281,7 +282,7 @@ def save_model_profile(
                 raise SettingsError(f"no model profile named {name!r}")
             old = models.get(name)
             if isinstance(old, CommentedMap):
-                # edit in place: its comments, layout and price stay
+                # edit in place: its comments, layout, price and cap stay
                 for key in _PROFILE_FIELDS:
                     if key in clean:
                         old[key] = clean[key]
@@ -289,8 +290,9 @@ def save_model_profile(
                         old.pop(key, None)
                 return
             entry = CommentedMap((k, v) for k, v in clean.items())
-            if isinstance(old, dict) and "price" in old:
-                entry["price"] = old["price"]
+            for key in ("price", "cap"):
+                if isinstance(old, dict) and key in old:
+                    entry[key] = old[key]
             entry.fa.set_flow_style()
             models[name] = entry
 
@@ -557,6 +559,9 @@ def remove_agent(home: Path, name: str) -> None:
         ):
             raise SettingsError(f"agent {name!r} is not in your agents folder")
         shutil.rmtree(folder)
+    # A later agent with this name must not start with the old one's limits.
+    if name in load_config(home).budget.agents and name not in limited_agents(home):
+        set_limits(home, {"monthly_tokens": None, "request_tokens": None}, name)
 
 
 # -- routines ------------------------------------------------------------------------------
@@ -913,6 +918,63 @@ def set_budget(home: Path, monthly_usd: float | None, warn_at: float | None) -> 
             del data["budget"]
 
     edit_config(home, change)
+
+
+def set_cap(home: Path, profile: str, changes: dict[str, Any]) -> None:
+    """Set ``models.<profile>.cap`` (F-052); a ``None`` value removes the key."""
+
+    def change(data: Any) -> None:
+        from ruamel.yaml.comments import CommentedMap
+
+        models = data.get("models")
+        if not isinstance(models, dict) or profile not in models:
+            raise SettingsError(f"no model profile named {profile!r}")
+        if models[profile].get("kind", "chat") != "chat":
+            raise SettingsError("a search model is not counted, so it has no cap")
+        old = models[profile].get("cap") or {}
+        wanted = {k: v for k, v in {**old, **changes}.items() if v is not None}
+        if not wanted:
+            models[profile].pop("cap", None)
+            return
+        value = CommentedMap(wanted)
+        value.fa.set_flow_style()
+        models[profile]["cap"] = value
+
+    edit_config(home, change)
+
+
+def set_limits(home: Path, changes: dict[str, Any], agent: str | None = None) -> None:
+    """Set token limits (F-052): ``budget.<key>``, or ``budget.agents.<agent>.<key>``
+    with ``agent``. A ``None`` value removes the key, and empty parts go too."""
+    if agent is not None and not NAME_RE.fullmatch(agent):
+        raise SettingsError(f"invalid agent name {agent!r}")
+
+    def change(data: Any) -> None:
+        budget = _mapping(data, "budget")
+        target = budget
+        if agent is not None:
+            target = _mapping(_mapping(budget, "agents"), agent)
+        for key, value in changes.items():
+            if value is None:
+                target.pop(key, None)
+            else:
+                target[key] = value
+        if agent is not None and not target:
+            del budget["agents"][agent]
+            if not budget["agents"]:
+                del budget["agents"]
+        if not budget:
+            del data["budget"]
+
+    edit_config(home, change)
+
+
+def limited_agents(home: Path) -> list[str]:
+    """Every agent a limit can name: the main one, the general one, and yours."""
+    from fathom.core.factory import GENERAL_PURPOSE_SUBAGENT, ORCHESTRATOR
+
+    names = [a["name"] for a in list_agents(home)["agents"]]
+    return [ORCHESTRATOR, GENERAL_PURPOSE_SUBAGENT["name"], *names]
 
 
 def set_backup(home: Path, changes: dict[str, Any]) -> None:

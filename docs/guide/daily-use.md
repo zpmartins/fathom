@@ -592,6 +592,24 @@ The [commands page](commands.md) lists the main ones together.
 - `fathom reindex` brings the search index in line with the wiki.
 - `fathom usage` shows this month's model calls, tokens and cost. To see cost, give each model its price (US dollars per million tokens, from your provider's price page) in Settings → Usage, and set a monthly cap there if you want one: once the month's cost reaches it, Fathom stops calling models until the 1st or until you raise it.
 
+## Keep costs under control
+
+**Settings → Usage → By agent** shows what each agent cost this month, on which models, and its largest request. Give your models a price first (at the bottom of that page), or it can show tokens only.
+
+![Running cost and limits by agent](images/token-limits/1-usage-light.png)
+
+You can then set limits:
+
+- **For an agent:** press **Limits** in that table, or open the agent in Settings → Agents. Set tokens a month, tokens per request, or both.
+- **For a model:** Settings → Keys & models → **Edit** → **Monthly cap**, in dollars or tokens, for all agents on that model.
+- **For any request:** Settings → Usage → **One request**. This stops a request that goes in circles.
+
+When a limit is reached, Fathom pauses and asks, in the chat and in **Waiting for you**. **Go on** gives the same agent some more room on the same model. **Let the main agent finish** moves the work to the main agent, and the question says which model that is and what it costs. **Stop here** ends the request and keeps what is done. Fathom never moves work to another model without your answer.
+
+![Fathom asks at a limit](images/token-limits/2-question-light.png)
+
+The monthly budget is different: it does not ask, it stops every model call. In the terminal, `fathom usage` shows the same table and `fathom agents limit librarian --month 2m` sets a limit ([F-052](../features/F-052-token-limits.md)).
+
 ## Watch your agents in LangSmith
 
 If you want to see what the agents did step by step, Fathom can send their runs to LangSmith. It is off until you turn it on.

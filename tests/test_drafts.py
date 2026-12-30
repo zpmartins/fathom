@@ -215,6 +215,23 @@ def test_send_starts_one_turn_and_waits_for_approval(env, client):
     assert again["thread_id"] != thread and again["interrupt"] is None
 
 
+def test_the_budget_reopens_a_draft_only_when_nothing_ran(env, client):
+    text = (env.home / "config.yaml").read_text()
+    priced = text.replace("model: x}", "model: x, price: {input: 1, output: 1}}")
+    (env.home / "config.yaml").write_text(priced + "budget: {monthly_usd: 1}\n")
+    step = call("ls", {"path": "/"}, "c1")
+    n = 1_000_000
+    step.usage_metadata = {"input_tokens": n, "output_tokens": 0, "total_tokens": n}
+    env.model.script.append(step)
+    d = make(env)
+    assert client.post(f"/api/drafts/{d.id}/send").status_code == 429
+    # it may have been sent before the budget ran out: the owner looks first
+    assert drafts.load(env.home, d.id).status == "sending"
+    other = make(env)
+    assert client.post(f"/api/drafts/{other.id}/send").status_code == 429
+    assert drafts.load(env.home, other.id).status == "draft"
+
+
 # -- CLI ---------------------------------------------------------------------------
 
 

@@ -135,12 +135,38 @@ def _note_value(console: Console, payload: dict) -> dict:
         console.print("[red]Please answer y, n or edit.[/]")
 
 
+def _limit_value(console: Console, payload: dict) -> dict:
+    """A token limit is reached (F-052): go on, hand over or stop."""
+    console.print("[bold yellow]Token limit reached[/]", highlight=False)
+    for line in payload.get("limits", []):
+        console.print(f"  {escape(str(line))}", highlight=False)
+    console.print(f"  model: {escape(str(payload.get('model')))}", highlight=False)
+    handover = payload.get("handover")
+    choices = {"g": "go_on", "s": "stop"}
+    console.print(
+        escape(f"[g]o on: {payload.get('more')} more, same model"), highlight=False
+    )
+    if handover:
+        choices["m"] = "handover"
+        console.print(
+            escape(f"[m]ain agent finishes it, on {handover}"), highlight=False
+        )
+    console.print(escape("[s]top here; what is done is kept"), highlight=False)
+    while True:
+        kind = choices.get(_ask(">").strip().lower())
+        if kind is not None:
+            return {"type": kind}
+        console.print(f"[red]Please answer {', '.join(choices)}.[/]")
+
+
 def render_interrupt(console: Console, intr: PendingInterrupt) -> dict:
     """Show one interrupt, collect the owner's answer, return the resume value."""
     if intr.kind == "question":
         return _question_value(console, intr.payload)
     if intr.kind == "note":
         return _note_value(console, intr.payload)
+    if intr.kind == "limit":
+        return _limit_value(console, intr.payload)
     return _approval_value(console, intr.payload)
 
 

@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { api } from "../../api";
 import { Tile } from "../../components/charts";
 import { del, useAction, useLoad } from "./common";
+import { AgentLimitForm, type AgentUsage, LimitForm, num, runningCost, usd } from "./Limits";
 
 type Price = { input: number; output: number; cache_read: number | null; cache_write: number | null };
 type Model = { name: string; provider: string; model: string; kind: string; price: Price | null };
@@ -26,12 +27,10 @@ type UsageData = {
   unpriced_calls: number;
   by_model: Row[];
   by_day: { day: string; calls: number; input: number; output: number; cost: number }[];
-  budget: { cap: number | null; spent: number; share: number | null; level: "ok" | "warn" | "over"; warn_at: number };
+  budget: { cap: number | null; spent: number; share: number | null; level: "ok" | "warn" | "over"; warn_at: number; request_tokens: number | null };
+  by_agent: AgentUsage[];
+  largest_request: number;
 };
-
-const usd = (v: number) => (v >= 100 ? `$${v.toFixed(0)}` : v >= 1 ? `$${v.toFixed(2)}` : `$${v.toFixed(4)}`);
-const num = (v: number) =>
-  v >= 1_000_000 ? `${(v / 1_000_000).toFixed(1)}M` : v >= 10_000 ? `${Math.round(v / 1000)}k` : v.toLocaleString();
 
 function daysIn(month: string): string[] {
   const [y, m] = month.split("-").map(Number);
@@ -88,6 +87,8 @@ export function Usage() {
           </div>
           {d.budget.cap !== null && <BudgetBar b={d.budget} />}
           <DailyBars data={d} />
+          <ByAgent data={d} onSaved={usage.reload} />
+          {d.by_model.length > 0 && <h4>By model</h4>}
           {d.by_model.length > 0 && (
             <table className="dtable usage-table">
               <thead>
@@ -117,10 +118,97 @@ export function Usage() {
             </table>
           )}
           <BudgetForm data={d} onSaved={usage.reload} />
+          <div className="card">
+            <h4>One request</h4>
+            <p className="muted small">
+              A request is one message to Fathom with everything it sets off, all agents together. At this many tokens
+              Fathom pauses and asks you whether to go on.
+              {d.largest_request > 0 && ` The largest one ${d.this_month ? "this month" : `in ${d.month}`} used ${num(d.largest_request)}.`}
+            </p>
+            <LimitForm
+              name="one request"
+              path="/settings/budget"
+              fields={[{ key: "request_tokens", label: "Tokens per request", value: d.budget.request_tokens }]}
+              onSaved={usage.reload}
+            />
+          </div>
         </>
       )}
       <Prices models={models.data?.models ?? []} onSaved={() => (models.reload(), usage.reload())} />
     </div>
+  );
+}
+
+// What each agent cost this month, on which models, and its token limits.
+function ByAgent({ data, onSaved }: { data: UsageData; onSaved: () => void }) {
+  const [open, setOpen] = useState<string | null>(null);
+  return (
+    <>
+      <h4>By agent</h4>
+      <p className="muted small">
+        Set a token limit for an agent and Fathom asks you when it is reached. Work never moves to another agent's model
+        without your answer. A monthly cap for a model is in Keys &amp; models.
+      </p>
+      <table className="dtable usage-table by-agent">
+        <thead>
+          <tr>
+            <th>Agent</th>
+            <th>Models</th>
+            <th className="num">Tokens</th>
+            <th className="num">Largest request</th>
+            <th className="num">Cost</th>
+            <th className="num">Month's limit</th>
+            <th />
+          </tr>
+        </thead>
+        <tbody>
+          {data.by_agent.map((a) => (
+            <Fragment key={a.agent}>
+              <tr>
+                <td>
+                  {a.agent || (
+                    <span className="muted" title="Image descriptions, drafted agents, and calls from before agents were recorded">
+                      no agent
+                    </span>
+                  )}
+                  {a.agent === "orchestrator" && <span className="muted small"> main agent</span>}
+                </td>
+                <td className="small">
+                  {a.by_model.map((m) => (
+                    <div key={m.profile}>
+                      {m.profile}
+                      {a.by_model.length > 1 && (
+                        <span className="muted"> {m.cost === null ? `${num(m.tokens)} tokens` : usd(m.cost)}</span>
+                      )}
+                    </div>
+                  ))}
+                </td>
+                <td className="num">{num(a.input + a.output)}</td>
+                <td className="num">{a.largest_request ? num(a.largest_request) : "–"}</td>
+                <td className="num">{a.calls ? runningCost(a) : "–"}</td>
+                <td className={`num limit-${a.level}`}>
+                  {a.monthly_tokens === null ? "–" : `${num(a.monthly_tokens)} (${Math.round((a.share ?? 0) * 100)}% used)`}
+                </td>
+                <td className="num">
+                  {a.agent && (
+                    <button aria-label={`Limits of ${a.agent}`} aria-expanded={open === a.agent} onClick={() => setOpen(open === a.agent ? null : a.agent)}>
+                      {open === a.agent ? "Close" : "Limits"}
+                    </button>
+                  )}
+                </td>
+              </tr>
+              {open === a.agent && (
+                <tr>
+                  <td colSpan={7}>
+                    <AgentLimitForm a={a} onSaved={onSaved} />
+                  </td>
+                </tr>
+              )}
+            </Fragment>
+          ))}
+        </tbody>
+      </table>
+    </>
   );
 }
 
@@ -198,7 +286,8 @@ function BudgetForm({ data, onSaved }: { data: UsageData; onSaved: () => void })
       <h4>Monthly budget</h4>
       <p className="muted small">
         Once this month's cost reaches the cap, Fathom refuses further model calls (chats, routines, meetings) until the
-        1st, or until you raise it. Only models with a price count toward it.
+        1st, or until you raise it. Only models with a price count toward it. This is the hard stop; the token limits
+        and model caps ask you instead.
       </p>
       <div className="row">
         <label className="inline">

@@ -54,6 +54,7 @@ from fathom.core.approval_middleware import (
 )
 from fathom.core.config import FathomConfig, fathom_home
 from fathom.core.http_tool import make_http_request_tool
+from fathom.core.limits import TokenLimits
 from fathom.core.mcp_config import redact_secrets
 from fathom.core.mcp_hub import McpHub
 from fathom.core.mcp_tools import ToolPermissions
@@ -455,13 +456,19 @@ def build_agent(
             outside=outside,
         )
 
+    def limit(agent: str, model: str | None = None) -> TokenLimits:
+        return TokenLimits(home, cfg, agent, model or cfg.orchestrator.model)
+
     subagents: list[dict[str, Any]] = [
         {
             **GENERAL_PURPOSE_SUBAGENT,
             "model": orch_model,
             "tools": list(sub_core.values()),
             "skills": ["/fathom/skills/"],
-            "middleware": [approval(GENERAL_PURPOSE_SUBAGENT["name"])],
+            "middleware": [
+                limit(GENERAL_PURPOSE_SUBAGENT["name"]),
+                approval(GENERAL_PURPOSE_SUBAGENT["name"]),
+            ],
         }
     ]
     skipped: list[str] = []
@@ -493,6 +500,7 @@ def build_agent(
             else:
                 errors.extend((spec.dir, note) for note in skipped)
             skipped.clear()
+        sub["middleware"].insert(0, limit(spec.name, spec.model))
         subagents.append(sub)
 
     # Remote agents over A2A (F-042): one tool for the main agent, decided by
@@ -518,7 +526,10 @@ def build_agent(
         backend=make_backend(vault),
         memory=["/vault/AGENTS.md"],
         skills=["/fathom/skills/"],
-        middleware=[approval(ORCHESTRATOR, contexts=orch_contexts)],
+        middleware=[
+            limit(ORCHESTRATOR),
+            approval(ORCHESTRATOR, contexts=orch_contexts),
+        ],
         checkpointer=checkpointer,
     )
     return graph

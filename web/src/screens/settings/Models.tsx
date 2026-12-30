@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../../api";
 import { del, Field, useAction, useLoad } from "./common";
+import { LimitForm, num, usd } from "./Limits";
 import { ModelSetup, type Choice } from "./ModelSetup";
 import { SearchModel } from "./SearchModel";
 
@@ -18,7 +19,10 @@ export type ModelProfile = {
   key_set: boolean | null;
   default: boolean;
   used_by: string[];
+  price?: unknown;
+  cap?: { monthly_tokens: number | null; monthly_usd: number | null } | null;
 };
+type ModelUse = { by_model: { profile: string; input: number; output: number; cost: number | null }[] };
 type ModelsData = {
   models: ModelProfile[];
   providers: string[];
@@ -163,6 +167,7 @@ function ProfileForm({
 // Model profiles (config.yaml `models:`): add, edit, remove, and the default.
 export function Models({ onChanged, refresh = 0 }: { onChanged?: () => void; refresh?: number }) {
   const models = useLoad<ModelsData>("/settings/models");
+  const usage = useLoad<ModelUse>("/usage");
   const { reload } = models;
   useEffect(() => {
     if (!refresh) return;
@@ -255,7 +260,13 @@ export function Models({ onChanged, refresh = 0 }: { onChanged?: () => void; ref
               open={editing === m.name}
               onEdit={() => setEditing(editing === m.name ? null : m.name)}
               onRemove={() => remove(m)}
-              form={<ProfileForm initial={m} providers={providers} onDone={done} onCancel={() => setEditing(null)} />}
+              used={usage.data?.by_model?.filter((u) => u.profile === m.name) ?? []}
+              form={
+                <>
+                  <ProfileForm initial={m} providers={providers} onDone={done} onCancel={() => setEditing(null)} />
+                  {m.kind === "chat" && <CapForm m={m} onSaved={models.reload} />}
+                </>
+              }
             />
           ))}
         </tbody>
@@ -265,8 +276,43 @@ export function Models({ onChanged, refresh = 0 }: { onChanged?: () => void; ref
   );
 }
 
+// A monthly cap for one model, all agents on it together.
+function CapForm({ m, onSaved }: { m: ModelProfile; onSaved: () => void }) {
+  return (
+    <div className="model-cap">
+      <h4>Monthly cap</h4>
+      <p className="muted small">
+        For every agent that uses this model, together. At the cap Fathom pauses and asks you before it goes on.
+        {!m.price && " A cap in dollars needs the model's price, in Settings → Usage."}
+      </p>
+      <LimitForm
+        name={m.name}
+        path={`/settings/models/${encodeURIComponent(m.name)}/cap`}
+        fields={[
+          { key: "monthly_usd", label: "US$ a month", value: m.cap?.monthly_usd ?? null, unit: "usd" },
+          { key: "monthly_tokens", label: "Tokens a month", value: m.cap?.monthly_tokens ?? null },
+        ]}
+        onSaved={onSaved}
+      />
+    </div>
+  );
+}
+
+// "$3.10 of $20.00" for each part of the cap, or just the month's cost.
+function monthUse(m: ModelProfile, rows: ModelUse["by_model"]): string {
+  const tokens = rows.reduce((n, r) => n + r.input + r.output, 0);
+  const priced = rows.some((r) => r.cost !== null);
+  const cost = rows.reduce((n, r) => n + (r.cost ?? 0), 0);
+  const parts = [];
+  if (m.cap?.monthly_usd) parts.push(`${usd(cost)} of ${usd(m.cap.monthly_usd)}`);
+  if (m.cap?.monthly_tokens) parts.push(`${num(tokens)} of ${num(m.cap.monthly_tokens)} tokens`);
+  if (parts.length === 0 && tokens > 0) parts.push(priced ? usd(cost) : `${num(tokens)} tokens`);
+  return parts.join(", ");
+}
+
 function ModelRow({
   m,
+  used: month,
   busy,
   open,
   onEdit,
@@ -274,6 +320,7 @@ function ModelRow({
   form,
 }: {
   m: ModelProfile;
+  used: ModelUse["by_model"];
   busy: boolean;
   open: boolean;
   onEdit: () => void;
@@ -302,7 +349,10 @@ function ModelRow({
             <span className="muted">no key</span>
           )}
         </td>
-        <td className="uses">{used ? `used by ${m.used_by.map((u) => (u === "default" ? "the default" : u)).join(", ")}` : "not used"}</td>
+        <td className="uses">
+          {used ? `used by ${m.used_by.map((u) => (u === "default" ? "the default" : u)).join(", ")}` : "not used"}
+          {monthUse(m, month) && <div title="this month so far">{monthUse(m, month)} this month</div>}
+        </td>
         <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
           <button onClick={onEdit}>{open ? "Close" : "Edit"}</button>{" "}
           <button

@@ -406,6 +406,7 @@ def _models(
         )
     out.append(_embedding(cfg, secrets))
     out.append(_budget(cfg, used))
+    out.append(_request_limit(cfg))
     return out
 
 
@@ -457,6 +458,22 @@ def _embedding(cfg: FathomConfig, secrets: Secrets) -> Check:
     )
     return Check(
         "embedding", "Models", title, "ok", f"{profile.provider}:{profile.model}{where}"
+    )
+
+
+def _request_limit(cfg: FathomConfig) -> Check:
+    cap = cfg.budget.request_tokens
+    if cap is None:
+        return Check(
+            "request-limit",
+            "Models",
+            "Tokens per request",
+            "info",
+            "no limit: a request that goes in circles stops only at a monthly "
+            "limit (Settings → Usage → One request)",
+        )
+    return Check(
+        "request-limit", "Models", "Tokens per request", "ok", f"asks at {cap:,}"
     )
 
 

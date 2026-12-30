@@ -44,7 +44,7 @@ flowchart TB
     appr["Approvals<br/>allow, ask or deny per tool<br/>one setting per MCP tool<br/>settings: owner only"]
     guardo["Outside-content guard<br/>after a mail or web page is read,<br/>sending or changing outside asks"]
     att["Waiting for you<br/>questions, approvals, notices"]
-    cost["Usage and budget"]
+    cost["Usage and budget<br/>cost per agent, limits that ask"]
     bak["Nightly backup<br/>to a private git remote"]
   end
 
@@ -121,7 +121,7 @@ flowchart TB
     Dashboard ~~~ Worklog ~~~ Activity
   end
 
-  Settings["<b>Settings</b><br/>Agents: model, tools, prompt<br/>new from a sentence, template or file<br/>duplicate, export<br/>Keys and models: set up a model, write-only secrets<br/>MCP servers: add, Test,<br/>Run / Ask me / Block per tool<br/>Approvals: allow, ask, deny rules<br/>Systems: corporate APIs and portals<br/>Schedules: routines, backup<br/>Usage: prices, monthly budget<br/>Monitoring: agent runs in LangSmith, off by default<br/>Import notes<br/>Appearance: light or dark, colour theme, notifications, names<br/>Setup check: ready for a real run?"]
+  Settings["<b>Settings</b><br/>Agents: model, tools, prompt<br/>new from a sentence, template or file<br/>duplicate, export<br/>Keys and models: set up a model, write-only secrets<br/>MCP servers: add, Test,<br/>Run / Ask me / Block per tool<br/>Approvals: allow, ask, deny rules<br/>Systems: corporate APIs and portals<br/>Schedules: routines, backup<br/>Usage: cost per agent, prices, budget, limits<br/>Monitoring: agent runs in LangSmith, off by default<br/>Import notes<br/>Appearance: light or dark, colour theme, notifications, names<br/>Setup check: ready for a real run?"]
 ```
 
 Screenshots of each screen are in [Fathom in pictures](../guide/visual-tour.md).

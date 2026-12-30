@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
@@ -97,6 +98,72 @@ def agents_model(
     model = None if profile == "default" else profile
     out = save_agent(home, name, {"model": model})
     typer.echo(f"{name} now uses {out['model'] or f'the default ({default})'}")
+
+
+def _limit(text: str, option: str) -> int | None:
+    """``500000``, ``500k``, ``2m``, or ``none`` to remove the limit."""
+    s = text.strip().lower().replace(",", "").replace("_", "")
+    if s == "none":
+        return None
+    m = re.fullmatch(r"(\d+(?:\.\d+)?)([km]?)", s)
+    n = round(float(m[1]) * {"": 1, "k": 1_000, "m": 1_000_000}[m[2]]) if m else 0
+    if n < 1:
+        raise ValueError(
+            f"{option} takes a number of tokens (500000, 500k, 2m) or none"
+        )
+    return n
+
+
+@agents_app.command("limit")
+@clean_errors
+def agents_limit(
+    name: str | None = typer.Argument(
+        None,
+        help="The agent (orchestrator is the main one). Without it: every request.",
+    ),
+    month: str | None = typer.Option(
+        None, "--month", help="Tokens the agent may use in a month, or none."
+    ),
+    request: str | None = typer.Option(
+        None, "--request", help="Tokens one request may use, or none."
+    ),
+) -> None:
+    """Show or set token limits (F-052), for one agent or for every request."""
+    from fathom.core.settings import limited_agents, set_limits
+
+    home = fathom_home()
+    if name is not None and name not in limited_agents(home):
+        raise ValueError(f"no agent named {name!r}")
+    if name is None and month is not None:
+        raise ValueError(
+            "--month needs an agent; the month's cap for all of them is in "
+            "dollars: budget.monthly_usd, or Settings → Usage"
+        )
+    changes: dict[str, int | None] = {}
+    if month is not None:
+        changes["monthly_tokens"] = _limit(month, "--month")
+    if request is not None:
+        changes["request_tokens"] = _limit(request, "--request")
+    if changes:
+        set_limits(home, changes, name)
+    budget = load_config(home).budget
+
+    def show(n: int | None) -> str:
+        return f"{n:,} tokens" if n else "no limit"
+
+    if name is None:
+        typer.echo(f"every request, all agents together: {show(budget.request_tokens)}")
+        for agent, own in sorted(budget.agents.items()):
+            typer.echo(
+                f"{agent}: {show(own.monthly_tokens)} a month, "
+                f"{show(own.request_tokens)} per request"
+            )
+        return
+    own = budget.agents.get(name)
+    typer.echo(
+        f"{name}: {show(own.monthly_tokens if own else None)} a month, "
+        f"{show(own.request_tokens if own else None)} per request"
+    )
 
 
 def _show_draft(d: dict) -> None:

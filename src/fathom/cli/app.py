@@ -471,6 +471,8 @@ def _pending_label(p: PendingInterrupt) -> str:
         return "; ".join(str(q) for q in p.payload.get("questions", [])) or "question"
     if p.kind == "note":
         return f"note on [[{p.payload.get('page')}]]"
+    if p.kind == "limit":
+        return "token limit: " + "; ".join(str(x) for x in p.payload.get("limits", []))
     return str(p.payload.get("tool"))
 
 
@@ -494,7 +496,7 @@ def _offer_pending(
             f"warning: could not list tasks due: {e}", markup=False, soft_wrap=True
         )
         due = []
-        questions = sum(p.kind in ("question", "note") for p in pending)
+        questions = sum(p.kind in ("question", "note", "limit") for p in pending)
         approvals = len(pending) - questions
     if not pending and not due:
         return
@@ -2101,8 +2103,9 @@ _TOOL_SETTINGS = ("allow", "ask", "deny", "unset")
 def usage_cmd(
     month: str = typer.Option(None, "--month", help="YYYY-MM (default: this month)."),
 ) -> None:
-    """Model calls, tokens and cost this month, and the monthly budget."""
-    from fathom.core.usage import budget_state, month_of, summary
+    """Model calls, tokens and cost this month, by model and by agent, and the
+    limits (set them with: fathom agents limit)."""
+    from fathom.core.usage import budget_state, by_agent, month_of, summary
 
     if month is not None and not re.fullmatch(r"\d{4}-\d{2}", month):
         raise _fail("--month must look like 2026-12")
@@ -2126,6 +2129,21 @@ def usage_cmd(
                 cost,
             )
         console.print(table)
+        agents = Table("Agent", "Calls", "Tokens", "Largest request", "Month's limit")
+        for row in by_agent(home, cfg.budget, month):
+            used = row["input"] + row["output"]
+            cap = row["monthly_tokens"]
+            agents.add_row(
+                Text(row["agent"] or "(no agent)"),
+                f"{row['calls']:,}",
+                f"{used:,}",
+                f"{row['largest_request']:,}" if row["largest_request"] else "-",
+                Text(
+                    f"{cap:,} ({row['share']:.0%})" if cap else "-",
+                    style={"ok": "", "warn": "yellow", "over": "red"}[row["level"]],
+                ),
+            )
+        console.print(agents)
         console.print(f"Total {month}: ${data['cost']:.4f}", highlight=False)
         if data["unpriced_calls"]:
             console.print(

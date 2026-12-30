@@ -1289,3 +1289,10 @@ table.models td > .newform { margin: 4px 0 12px; }
 .connection-part { border: 1px dashed var(--line); border-radius: 6px; padding: 8px 12px 10px; margin: 0; min-width: 0; }
 .connection-part legend { font-size: 13px; padding: 0 6px; }
 .connection-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px 12px; }
+.limit-form .row { flex-wrap: wrap; align-items: end; }
+.limit-input { width: 130px; }
+.limit-warn { color: var(--amber); }
+.limit-over { color: var(--red); }
+.agent-cost, .model-cap { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.agent-cost h4, .model-cap h4 { margin: 0 0 4px; }
+.usage-table + h4 { margin-top: 18px; }

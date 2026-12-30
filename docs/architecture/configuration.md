@@ -337,6 +337,7 @@ The search model is a profile of its own, `embedding` (`kind: embedding`), writt
 - If the provider rejects the key or cannot be reached, `fathom` prints one error line and exits with status 1. The key is never printed.
 - Each agent picks a profile by name. Which provider may see which data is the user's call, made here. See "Choosing a model for each agent" below.
 - Changing the embedding profile triggers a full re-index.
+- `cap` (optional, chat profiles) is what the model may use in a month before Fathom asks you: `{monthly_usd, monthly_tokens}`. See "Token limits and model caps" below.
 - `price` (optional, chat profiles) is what the model costs in US dollars per million tokens: `{input, output, cache_read, cache_write}`, the last two defaulting to the input price. Copy it from your provider's price page; Fathom ships no prices. See "Usage and the monthly budget" below.
 
 ### Choosing a model for each agent
@@ -358,7 +359,7 @@ Rules that keep it working: a profile still in use (the default, search's `embed
 
 ## Usage and the monthly budget
 
-Every chat model call is metered: after the call, the tokens the provider reported (input, output, cached input) and, when the profile has a `price`, the cost are recorded in `<Fathom home>/usage.sqlite`, with the profile, model, day and thread. Embeddings (search) are not counted. An OpenAI-compatible server is asked for its token counts (`stream_options.include_usage`); one that refuses the option still answers, but its calls are not counted. `fathom usage [--month YYYY-MM]` and Settings → Usage show the month by profile and by day.
+Every chat model call is metered: after the call, the tokens the provider reported (input, output, cached input) and, when the profile has a `price`, the cost are recorded in `<Fathom home>/usage.sqlite`, with the profile, model, day, thread, agent and request. Embeddings (search) are not counted. An OpenAI-compatible server is asked for its token counts (`stream_options.include_usage`); one that refuses the option still answers, but its calls are not counted. `fathom usage [--month YYYY-MM]` and Settings → Usage show the month by profile and by day.
 
 ```yaml
 models:
@@ -370,6 +371,23 @@ budget:
 ```
 
 Before each model call, Fathom adds up this month's cost (calendar month, local time). Once it reaches `budget.monthly_usd`, the call is refused with "monthly model budget reached": a chat turn fails with that message (HTTP 429 in the web UI), and a routine ends as `error` (and sends a notice, if notices are set). What the turn already did is kept. Raising or removing the cap, in `config.yaml` or Settings → Usage, applies to the next call without restarting `fathom serve`, and so does a new price. Only profiles with a price count toward the cap; a profile without one is counted in tokens only.
+
+### Token limits and model caps
+
+These limits ask instead of refusing ([F-052](../features/F-052-token-limits.md)): the turn pauses until you choose to go on, let the main agent finish, or stop. None is set by default.
+
+```yaml
+models:
+  fast: {provider: openai, model: gpt-5-mini, cap: {monthly_usd: 10, monthly_tokens: 5000000}}   # one or both
+
+budget:
+  request_tokens: 500000        # one request, all its agents together
+  agents:
+    librarian: {monthly_tokens: 2000000, request_tokens: 200000}
+    orchestrator: {monthly_tokens: 10000000}     # the main agent; general-purpose works too
+```
+
+A cap in dollars needs the profile's `price`. An agent's limits are kept here and not in its `agent.yaml`, so a built-in agent can have limits without becoming your own copy; deleting one of your agents removes its limits. Editing a model profile in Settings keeps its cap. `budget.warn_at` also sets when an agent's monthly use is shown as nearly reached.
 
 ## Secrets
 

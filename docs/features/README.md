@@ -44,6 +44,7 @@ There is one file per feature, named `F-<number>-<slug>.md`. The status and phas
 | [F-040](F-040-typed-subject-tags.md) | Typed subject tags: `[fathom task]`, `[fathom idea]`, `[fathom note]`, `[fathom log]` name the kind of an emailed capture |
 | [F-042](F-042-remote-agents-a2a.md) | Remote agents over A2A: hand a task to a trusted agent elsewhere, in chat or as a workflow step (Settings → Agents → Remote agents) |
 | [F-043](F-043-agent-workflows.md) | Agent workflows as a graph: chains of agents with branches and approval stops, drawn in Settings → Workflows (`fathom workflow`) |
+| [F-052](F-052-token-limits.md) | Token limits and running costs: what each agent costs, limits per request and agent, a monthly cap per model, and a question to you when one is reached |
 | [F-051](F-051-monitoring.md) | Monitoring: every agent run step by step in LangSmith, off until you turn it on (Settings → Monitoring, `fathom monitoring`) |
 | [F-050](F-050-own-naming-styles.md) | Your own naming styles: the words the screens use, as files you edit in Settings → Appearance and can share |
 | [F-049](F-049-status-publish.md) | Publish a status page to your team's wiki from its dashboard, after a preview (`fathom publish-status`) |

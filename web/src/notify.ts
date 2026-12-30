@@ -74,7 +74,7 @@ export const pendingKey = (p: Interrupt): string => `${p.thread_id}:${p.id ?? ""
 export function notice(fresh: Interrupt[]): string {
   if (fresh.length === 1) {
     const p = fresh[0];
-    const what = p.kind === "question" ? "A question" : p.kind === "note" ? "A note to check" : "An approval";
+    const what = p.kind === "question" ? "A question" : p.kind === "note" ? "A note to check" : p.kind === "limit" ? "A token limit" : "An approval";
     return `${what} is waiting for you (${p.thread_id}).`;
   }
   return `${fresh.length} things are waiting for you.`;

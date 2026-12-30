@@ -77,9 +77,29 @@ class NewMcpIn(McpIn):
     name: str = Field(pattern=_NAME)
 
 
+MAX_TOKENS = 1_000_000_000_000
+
+
 class BudgetIn(BaseModel):
     monthly_usd: float | None = Field(None, gt=0, le=1_000_000)
     warn_at: float | None = Field(None, gt=0, le=1)
+    request_tokens: int | None = Field(None, gt=0, le=MAX_TOKENS)
+
+
+class CapIn(BaseModel):
+    """One model's monthly cap (F-052); null removes a part, absent keeps it."""
+
+    model_config = ConfigDict(extra="forbid")
+    monthly_tokens: int | None = Field(None, gt=0, le=MAX_TOKENS)
+    monthly_usd: float | None = Field(None, gt=0, le=1_000_000)
+
+
+class LimitsIn(BaseModel):
+    """One agent's token limits (F-052); null removes one, absent keeps it."""
+
+    model_config = ConfigDict(extra="forbid")
+    monthly_tokens: int | None = Field(None, gt=0, le=MAX_TOKENS)
+    request_tokens: int | None = Field(None, gt=0, le=MAX_TOKENS)
 
 
 class BackupIn(BaseModel):
@@ -464,6 +484,11 @@ def settings_router(
         guarded(lambda: st.set_price(home, name, None))
         return {"models": st.model_profiles(home)}
 
+    @r.put("/settings/models/{name}/cap")
+    def put_cap(name: str, body: CapIn) -> dict[str, Any]:
+        guarded(lambda: st.set_cap(home, name, body.model_dump(exclude_unset=True)))
+        return {"models": st.model_profiles(home)}
+
     # -- usage and the monthly budget -----------------------------------------------
     # -- setup check (fathom doctor) ---------------------------------------------------
     @r.get("/doctor")
@@ -484,7 +509,13 @@ def settings_router(
 
     @r.get("/usage")
     def get_usage(month: str | None = None) -> dict[str, Any]:
-        from fathom.core.usage import budget_state, month_of, summary
+        from fathom.core.usage import (
+            budget_state,
+            by_agent,
+            largest_request,
+            month_of,
+            summary,
+        )
 
         if month is not None and not re.fullmatch(r"\d{4}-\d{2}", month):
             raise HTTPException(400, "month must look like 2026-12")
@@ -492,7 +523,12 @@ def settings_router(
         cfg = guarded(lambda: load_config(home))
         return summary(home, month) | {
             "budget": budget_state(home, cfg.budget, month)
-            | {"warn_at": cfg.budget.warn_at},
+            | {
+                "warn_at": cfg.budget.warn_at,
+                "request_tokens": cfg.budget.request_tokens,
+            },
+            "by_agent": by_agent(home, cfg.budget, month, st.limited_agents(home)),
+            "largest_request": largest_request(home, month),
             "this_month": month == month_of(),
             "priced": {n: p.price is not None for n, p in cfg.models.items()},
         }
@@ -507,6 +543,16 @@ def settings_router(
             else cfg.budget.monthly_usd
         )
         guarded(lambda: st.set_budget(home, cap, body.warn_at))
+        if "request_tokens" in body.model_fields_set:
+            change = {"request_tokens": body.request_tokens}
+            guarded(lambda: st.set_limits(home, change))
+        return get_usage()
+
+    @r.put("/settings/agents/{name}/limits")
+    def put_limits(name: str, body: LimitsIn) -> dict[str, Any]:
+        if name not in guarded(lambda: st.limited_agents(home)):
+            raise HTTPException(404, f"no agent named {name!r}")
+        guarded(lambda: st.set_limits(home, body.model_dump(exclude_unset=True), name))
         return get_usage()
 
     # -- monitoring (F-051) -----------------------------------------------------------

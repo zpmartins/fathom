@@ -27,7 +27,7 @@ Each check gives **ok**, **warning**, **fix this** or **note**, a line of detail
 | Group | Checks |
 |---|---|
 | Setup | Python 3.11 or newer; git on the PATH; the Fathom home exists and only you can read it; `config.yaml` and `mcp.json` are valid; the vault is a git repository with `wiki/`; `approvals.yaml` loads; every agent loads |
-| Models | each chat profile a run uses (the default model and each agent's own) exists, has a model chosen (if not, the fix is `fathom setup`), is a chat profile, has its provider's package installed and its key set (a local OpenAI-compatible server needs none); profiles nobody uses are listed as a note; the search embeddings profile (its fix is `fathom setup --search`); a monthly budget is set and every model in use has a price |
+| Models | each chat profile a run uses (the default model and each agent's own) exists, has a model chosen (if not, the fix is `fathom setup`), is a chat profile, has its provider's package installed and its key set (a local OpenAI-compatible server needs none); profiles nobody uses are listed as a note; the search embeddings profile (its fix is `fathom setup --search`); a monthly budget is set and every model in use has a price; whether one request has a token limit (a note) |
 | Tools | each MCP server: its secrets are set, its command is on the PATH, its tools have been recorded (a server never started asks for every tool); each integration plugin that is on has its secrets |
 | Running | the web app is built; the web address is not open to the network (the Docker image is exempt); routines named in `config.yaml` exist, and which run on a timer, in which time zone; `sqlite-vec` loads |
 

@@ -142,6 +142,15 @@ def test_embedding_profile_must_be_an_embedding(env):
     assert by_id(doctor.run_checks(env.home))["embedding"].status == "info"
 
 
+def test_request_limit_is_a_note(env):
+    assert by_id(doctor.run_checks(env.home))["request-limit"].status == "info"
+    from fathom.core.settings import set_limits
+
+    set_limits(env.home, {"request_tokens": 5000})
+    check = by_id(doctor.run_checks(env.home))["request-limit"]
+    assert check.status == "ok" and "5,000" in check.detail
+
+
 def test_budget_warns_without_cap_or_price(env):
     env.config(
         models="  main: {provider: anthropic, model: claude-test}\n",

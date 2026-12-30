@@ -22,6 +22,7 @@ import logging
 import os
 import sqlite3
 import sys
+import uuid
 from collections.abc import Callable, Iterable
 from collections.abc import Set as AbstractSet
 from dataclasses import dataclass, field
@@ -47,6 +48,7 @@ from fathom.core.search.indexer import SYNC_WAIT_S, open_indexer
 from fathom.core.secrets import Secrets
 from fathom.core.systems import SystemGate, load_systems, redact_for_systems
 from fathom.core.tracing import traced
+from fathom.core.usage import REQUEST_KEY
 from fathom.core.vault import Vault
 from fathom.core.worklog import record_turn
 
@@ -62,7 +64,7 @@ log = logging.getLogger(__name__)
 @dataclass
 class PendingInterrupt:
     thread_id: str
-    kind: Literal["approval", "question", "note"]
+    kind: Literal["approval", "question", "note", "limit"]
     payload: dict
     id: str | None = field(default=None, repr=False)
 
@@ -99,6 +101,12 @@ def _text(content: Any) -> str:
             b.get("text", "") if isinstance(b, dict) else str(b) for b in content
         )
     return str(content)
+
+
+def _user_message(text: str, request: str) -> dict[str, str]:
+    """The message that starts a turn. Its id is the request's id, so a resume,
+    also after a restart, finds which request it continues (token limits)."""
+    return {"role": "user", "content": text, "id": request}
 
 
 def _step_events(update: dict, depth: int) -> Iterable[TurnEvent]:
@@ -232,9 +240,15 @@ class FathomSession:
 
     # -- introspection ----------------------------------------------------
     @staticmethod
-    def _config(thread_id: str) -> RunnableConfig:
+    def _config(thread_id: str, request: str | None = None) -> RunnableConfig:
         # run_name: what a monitored turn is called (fathom.core.tracing)
-        return {"configurable": {"thread_id": thread_id}, "run_name": "fathom"}
+        config: RunnableConfig = {
+            "configurable": {"thread_id": thread_id},
+            "run_name": "fathom",
+        }
+        if request:  # reaches every model call of the turn, subagents included
+            config["metadata"] = {REQUEST_KEY: request}
+        return config
 
     def pending(self, thread_id: str) -> PendingInterrupt | None:
         state = self.agent.get_state(self._config(thread_id))
@@ -243,7 +257,7 @@ class FathomSession:
                 intr.value if isinstance(intr.value, dict) else {"value": intr.value}
             )
             kind = value.get("type")
-            if kind not in ("approval", "question", "note"):
+            if kind not in ("approval", "question", "note", "limit"):
                 kind = "approval"  # unknown payloads fail towards owner review
             return PendingInterrupt(thread_id, kind, value, id=intr.id)
         return None
@@ -317,19 +331,21 @@ class FathomSession:
             # A new turn: system budgets (max_requests, ...) start over. A
             # resume continues its turn, so it keeps them.
             self.gate.reset()
+            request = uuid.uuid4().hex
             if is_dry(thread_id):
-                return self._dry_turn(thread_id, text)
+                return self._dry_turn(thread_id, text, request)
             owner = self._commit_owner_edits()
             try:
                 result = self._tracked(
                     thread_id,
                     lambda: self._run(
                         thread_id,
-                        {"messages": [{"role": "user", "content": text}]},
+                        {"messages": [_user_message(text, request)]},
                         text,
                         owner,
                         on_event,
                         should_stop,
+                        request,
                     ),
                 )
             except BaseException:
@@ -338,15 +354,15 @@ class FathomSession:
             self._note_turn(thread_id, text, result)
             return result
 
-    def _dry_turn(self, thread_id: str, text: str) -> SessionResult:
+    def _dry_turn(self, thread_id: str, text: str, request: str) -> SessionResult:
         """A dry run's turn (F-045): nothing in the vault is committed or
         refreshed, so the owner's pending edits stay theirs and the History
         shows nothing. Its tools write nothing (the approval guard runs only
         vault reads), so the tree is as the owner left it."""
         with traced(self.home):
             result = self.agent.invoke(
-                {"messages": [{"role": "user", "content": text}]},
-                self._config(thread_id),
+                {"messages": [_user_message(text, request)]},
+                self._config(thread_id, request),
             )
         warnings = self._mcp_warnings
         self._mcp_warnings = []
@@ -374,7 +390,7 @@ class FathomSession:
         resume = {current.id: value} if current.id else value
         with self.vault.lock(on_wait=self.on_lock_wait):
             owner = self._commit_owner_edits()
-            text = self._turn_text(thread_id)
+            text, request = self._turn_start(thread_id)
             try:
                 result = self._tracked(
                     thread_id,
@@ -385,6 +401,7 @@ class FathomSession:
                         owner,
                         on_event,
                         should_stop,
+                        request,
                     ),
                 )
             except BaseException:
@@ -451,13 +468,14 @@ class FathomSession:
         self.vault.commit_owner_edits()
         return paths
 
-    def _turn_text(self, thread_id: str) -> str:
-        """The user text that started the interrupted turn (survives restarts)."""
+    def _turn_start(self, thread_id: str) -> tuple[str, str | None]:
+        """The user text that started the interrupted turn, and its message id,
+        which names the request (both survive restarts)."""
         state = self.agent.get_state(self._config(thread_id))
         for msg in reversed(state.values.get("messages", [])):
             if getattr(msg, "type", None) == "human":
-                return _text(msg.content)
-        return "resume"
+                return _text(msg.content), getattr(msg, "id", None)
+        return "resume", None
 
     def _run(
         self,
@@ -467,6 +485,7 @@ class FathomSession:
         owner: AbstractSet[str] = frozenset(),
         on_event: OnEvent | None = None,
         should_stop: ShouldStop | None = None,
+        request: str | None = None,
     ) -> SessionResult:
         """Invoke one turn; the vault tree is clean afterwards in every outcome.
 
@@ -478,13 +497,14 @@ class FathomSession:
         just before it.
         """
         stopped = False
+        config = self._config(thread_id, request)
         try:
             with traced(self.home):
                 if on_event is None and should_stop is None:
-                    result = self.agent.invoke(payload, self._config(thread_id))
+                    result = self.agent.invoke(payload, config)
                 else:
                     result, stopped = self._stream(
-                        payload, self._config(thread_id), on_event, should_stop
+                        payload, config, on_event, should_stop
                     )
         except BaseException:
             self._refresh(owner)

@@ -29,6 +29,7 @@ fathom attach "Q4 budget.xlsx" --to atlas --from "Ana Silva"  # keep a file you 
 fathom serve                                          # routines on their schedules + the web UI (prints its address)
 fathom digest                                         # what changed this week: tasks, statuses, pages (no model; --save keeps it in wiki/digests/)
 fathom usage                                          # this month's model calls, tokens and cost (prices and a monthly cap: Settings → Usage)
+fathom agents limit librarian --month 2m              # ask me when an agent has used this many tokens (--request: per request; no agent: every request)
 fathom monitoring status                              # are agent runs sent to LangSmith? (on, off, test; off by default)
 fathom notify test                                    # check the notice a waiting or failed routine sends (notify: in config.yaml)
 fathom backup run                                     # push the vault to a private git remote (backup: in config.yaml; nightly under serve)

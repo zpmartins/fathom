@@ -50,6 +50,9 @@ def _question_text(p: PendingInterrupt) -> str:
     if p.kind == "note":
         verb = "Remove" if p.payload.get("action") == "remove" else "Save"
         return f'{verb} note on [[{p.payload.get("page")}]]: "{p.payload.get("note")}"?'
+    if p.kind == "limit":
+        limits = p.payload.get("limits") or []
+        return "Token limit reached. " + "; ".join(str(x) for x in limits)
     questions = p.payload.get("questions") or []
     return "; ".join(str(q) for q in questions) or "question"
 
@@ -164,7 +167,7 @@ def attention_data(
     by_hash = _source_by_hash(sources)
     questions, approvals = [], []
     for p in pending:
-        if p.kind in ("question", "note"):
+        if p.kind in ("question", "note", "limit"):
             h = thread_hash(p.thread_id)
             text = _question_text(p)
             questions.append(

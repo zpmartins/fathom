@@ -5,6 +5,7 @@ import { useNames } from "../../naming";
 import { AgentStart } from "./AgentCreate";
 import { RemoteAgents } from "./RemoteAgents";
 import { ToolPicker } from "./agentTools";
+import { AgentLimitForm, type AgentsUsage, type AgentUsage, num, runningCost } from "./Limits";
 import { del, Field, SourcePill, Switch, useAction, useLoad } from "./common";
 
 type Agent = {
@@ -37,10 +38,14 @@ function AgentEditor({
   agent,
   data,
   models,
+  usage,
+  onLimits,
   onSaved,
   onCopied,
 }: {
   agent: Agent;
+  usage?: AgentUsage;
+  onLimits: () => void;
   data: AgentsData;
   models: Model[];
   onSaved: () => void;
@@ -229,6 +234,22 @@ function AgentEditor({
         </p>
       )}
       {status}
+      {usage && (
+        <div className="agent-cost">
+          <h4>Cost and limits</h4>
+          <p className="muted small">
+            This month: {runningCost(usage)}
+            {usage.calls > 0 && (
+              <>
+                {" "}in {usage.calls.toLocaleString()} model calls, {num(usage.input + usage.output)} tokens
+                {usage.largest_request > 0 && `, ${num(usage.largest_request)} in its largest request`}
+              </>
+            )}
+            . At a limit Fathom pauses and asks you: go on, let the main agent finish on its own model, or stop.
+          </p>
+          <AgentLimitForm a={usage} onSaved={onLimits} />
+        </div>
+      )}
       {agent.enabled && <DryRun agent={agent.name} />}
     </div>
   );
@@ -238,6 +259,8 @@ export function Agents() {
   const names = useNames();
   const { data, error, reload } = useLoad<AgentsData>("/settings/agents");
   const models = useLoad<{ models: Model[] }>("/settings/models").data?.models ?? [];
+  const usage = useLoad<AgentsUsage>("/usage");
+  const used = new Map(usage.data?.by_agent?.map((u) => [u.agent, u]));
   const [open, setOpen] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const enabled = data?.agents.filter((a) => a.enabled).length ?? 0;
@@ -287,6 +310,11 @@ export function Agents() {
               <span className="pill" title={a.model ? "its own model" : "the default model"}>
                 {a.model ?? `${data.default_model} (default)`}
               </span>
+              {(used.get(a.name)?.calls ?? 0) > 0 && (
+                <span className={`pill limit-${used.get(a.name)!.level}`} title="this month so far">
+                  {runningCost(used.get(a.name)!)}
+                </span>
+              )}
               {a.mcp_expose && (
                 <span className="pill" title={`${names.offer_to_tools}: agent_${a.name.replace(/-/g, "_")}`}>
                   MCP
@@ -299,6 +327,8 @@ export function Agents() {
                 agent={a}
                 data={data}
                 models={models}
+                usage={used.get(a.name)}
+                onLimits={usage.reload}
                 onSaved={reload}
                 onCopied={(n) => {
                   setOpen(n);

@@ -276,6 +276,11 @@ def validate_answer(p: PendingInterrupt, value: dict[str, Any]) -> dict[str, Any
         ):
             return {"type": "edit", "note": note.strip()}
         raise HTTPException(422, "a note answer is save, decline or edit (with note)")
+    if p.kind == "limit":
+        choices = {"go_on", "stop"} | ({"handover"} if p.payload.get("handover") else set())
+        if kind not in choices:
+            raise HTTPException(422, f"type must be one of {sorted(choices)}")
+        return {"type": kind}
     allowed = {"approve", "reject", "edit"}
     if p.payload.get("always", True) is not False:
         allowed |= {"always_allow", "always_deny"}
