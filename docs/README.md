@@ -6,6 +6,7 @@ The docs are organised by **question**. Pick the one you have.
 |---|---|---|
 | *How do I install and use it?* | [User guide](guide/README.md) | `guide/` |
 | *Which command does what?* | [Commands](guide/commands.md) | `guide/` |
+| *Can I watch it first?* | [Demo videos](https://zpmartins.github.io/fathom/watch/), seven short ones | `videos/` |
 | *How does it work, in pictures?* | [Fathom in pictures](guide/visual-tour.md) | `guide/` |
 | *What does using it look like?* | [Tutorials](guide/tutorials/README.md), including [a working day](guide/tutorials/a-working-day.md) | `guide/tutorials/` |
 | *Why does this product exist, and who is it for?* | [Vision](product/vision.md) | `product/` |

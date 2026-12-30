@@ -6,6 +6,8 @@ Every tutorial follows the same crew, at a ferry company called **Harbourline Fe
 
 Commands are shown as `fathom ...`. Type `uv run fathom ...` if you installed with uv. If you use the Docker alias from getting started, plain `fathom ...` works as shown. Outputs are shortened examples: your text will differ, but the shape is the same.
 
+Would you rather watch? The [demo videos](https://zpmartins.github.io/fathom/watch/) show the app in seven short films.
+
 ## Meet the crew
 
 ```mermaid

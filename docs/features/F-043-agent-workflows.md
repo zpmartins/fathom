@@ -25,6 +25,8 @@ Some work is always the same chain: read a meeting's notes, draft a status updat
 - As the owner, when the notes say a project is blocked, the workflow writes me a note about it and doesn't draft a cheerful update.
 - As the owner, I try a new workflow as a dry run first: every agent step runs as a dry run, so nothing is written or sent.
 
+Video: [Workflows](https://zpmartins.github.io/fathom/watch/#6-workflows) (2:58).
+
 ## Behaviour
 
 ```mermaid

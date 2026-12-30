@@ -302,6 +302,7 @@ For web portals the same idea applies to clicks:
 
 | You want to... | Read |
 |---|---|
+| watch it in use | [Demo videos](https://zpmartins.github.io/fathom/watch/) |
 | see Fathom used in stories | [Tutorials](tutorials/README.md) |
 | follow one full day with Fathom | [A working day aboard](tutorials/a-working-day.md) |
 | look up a command | [Daily use](daily-use.md) |
