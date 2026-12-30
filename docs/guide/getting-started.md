@@ -7,17 +7,18 @@ This page takes you from nothing to your first answer. It takes about ten minute
 - Python 3.11 or newer
 - [uv](https://docs.astral.sh/uv/)
 - git
+- [Node.js](https://nodejs.org/) 22, to build the web app
 - A chat model: any OpenAI-compatible server (its address, a key and a model name), an Anthropic or OpenAI API key, or a model on your computer, such as with Ollama.
 
 ## Install
 
-From the Fathom code folder:
-
 ```bash
-uv sync
+git clone https://github.com/zpmartins/fathom.git && cd fathom
+uv sync                                 # install Fathom
+(cd web && npm ci && npm run build)     # build the web app, once per version
 ```
 
-This installs Fathom and everything it needs. You then run it as `uv run fathom ...`.
+You then run it from this folder as `uv run fathom ...`.
 
 ## Run it in Docker
 
@@ -159,12 +160,12 @@ The answer cites the wiki pages it came from. For a back-and-forth conversation,
 ## The web UI
 
 ```bash
-fathom serve
+uv run fathom serve
 ```
 
 prints `Web UI: http://127.0.0.1:8765/#token=…` in a terminal (elsewhere, such as in logs, only the address: paste the token from `web_token` on the page). Open that address: the browser keeps the token, so afterwards `http://127.0.0.1:8765` is enough. From there you can search (Ctrl+K or ⌘K), chat (you see each step and the reply as Fathom works, and **Stop** ends a turn after its current step), capture meetings, tick off tasks, answer what is waiting for you (also what a scheduled routine is waiting on), read and edit wiki pages (each save is an `owner edit` commit), look at people and the graph, follow progress on the dashboards, see what changed this week and undo a change (History), import a notes archive, and change settings and secrets. Labels follow the naming style you pick in Settings → Appearance (plain, formal, nautical, Galaxy, Epic quest or Pirates), where you can also pick a colour theme (Ocean, Forest, Sunset, Twilight, Graphite, Starfield, Old map or Black flag); the sun/moon switch in the top bar flips between light and dark. The server listens on your computer only; the token is in `web_token` in the Fathom home, and deleting that file makes a new one on the next start. `fathom serve --no-web` runs the routines without it.
 
-If you run Fathom from the code (not Docker), build the app once with Node 22: `cd web && npm ci && npm run build`.
+If the page says the web app is not built, build it as in [Install](#install) (Docker does this for you).
 
 ### Keep it running
 

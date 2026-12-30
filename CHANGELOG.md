@@ -2,7 +2,11 @@
 
 All notable changes to the product. Newest first.
 
-## Unreleased
+## 0.4.0 (2026-12-30)
+
+Limits on what your agents may spend, three new themes, and a clean way to import the same notes again.
+
+**Upgrading from 0.3.0:** no setting has to change. Run `uv sync` and build the web app again. A script that runs `fathom import notes` on an archive it imported before now stops without copying: add `--again merge`, `--again duplicate` or `--again replace`. If you have a naming style file called `galaxy.yaml`, `epic-quest.yaml` or `pirates.yaml`, rename it.
 
 - **See what each agent costs, and set limits.** Settings → Usage has a table by agent: cost, tokens, models and the largest request. Set a token limit for one request or for one agent, and a monthly cap for a model in Settings → Keys & models, in dollars or tokens. When a limit is reached, Fathom pauses and asks: go on, let the main agent finish (the question names its model and price), or stop. It never moves work to another model without your answer. The monthly budget stays a hard stop. Also `fathom agents limit` and a table in `fathom usage`. Agents are recorded from this version on; earlier calls show as "no agent". [F-052](docs/features/F-052-token-limits.md)
 - **Fixed:** a drafted reply whose sending stopped at the monthly budget could go back to an open draft although it might have been sent. It now goes back only when no model was called.

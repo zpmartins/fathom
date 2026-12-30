@@ -137,7 +137,7 @@ Fathom keeps a page per person: their role, their work and your shared history. 
 - **You decide what runs.** Each tool runs freely, asks you first, or is blocked. A tool Fathom does not know asks.
 - **Outside text cannot act for you.** Once a chat has read a mail or a web page, anything that would send or change something outside your vault asks you first.
 - **Every change to your vault can be undone.** Each session is one git commit, with its diff and an undo in the app.
-- **No surprises on cost.** Give your models their prices and Fathom tracks spending against a monthly cap.
+- **No surprises on cost.** See what each agent costs, and set limits per request, agent or model: Fathom asks you when one is reached. With your models' prices it also keeps to a monthly budget.
 - **It stays on your computer.** The web app answers only the machine it runs on. What leaves it is what you connect, such as text sent to a remote model, calls to the tools you allow, or a backup to your own git remote.
 
 <picture>
@@ -208,7 +208,7 @@ Next: [getting started](docs/guide/getting-started.md) step by step, [run it in 
 
 ## Where the project stands
 
-The latest version is **0.3.0**. The features on this page are built and covered by about 2,300 offline tests. Some tests with a live model have been done too, but **not extensive ones**. The remaining live checks are [listed in the roadmap](docs/product/roadmap.md), and `fathom first-run` walks you through the main ones on your own setup. Fathom is for one person on one computer: there is no hosted or multi-user version.
+The latest version is **0.4.0**. The features on this page are built and covered by about 2,300 offline tests. Some tests with a live model have been done too, but **not extensive ones**. The remaining live checks are [listed in the roadmap](docs/product/roadmap.md), and `fathom first-run` walks you through the main ones on your own setup. Fathom is for one person on one computer: there is no hosted or multi-user version.
 
 ## Use at your own risk
 
