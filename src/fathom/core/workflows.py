@@ -143,7 +143,8 @@ class Workflow:
             "steps": [s.to_json() for s in self.steps],
         }
 
-    def to_yaml(self) -> str:
+    def to_data(self) -> dict[str, Any]:
+        """The workflow in the file's shape."""
         data: dict[str, Any] = {}
         if self.description:
             data["description"] = self.description
@@ -169,7 +170,12 @@ class Workflow:
                 item["next"] = s.next
             steps.append(item)
         data["steps"] = steps
-        return yaml.safe_dump(data, sort_keys=False, allow_unicode=True, width=88)
+        return data
+
+    def to_yaml(self) -> str:
+        return yaml.safe_dump(
+            self.to_data(), sort_keys=False, allow_unicode=True, width=88
+        )
 
     def mermaid(self) -> str:
         """The workflow as a Mermaid flowchart, for the screens and the docs."""
@@ -412,23 +418,39 @@ def list_all(home: Path) -> tuple[list[Workflow], list[dict[str, str]]]:
     return found, errors
 
 
-def save(home: Path, name: str, data: Any, *, new: bool = False) -> Workflow:
-    """Check and save a workflow (from the screens' JSON or a YAML file)."""
+def save(
+    home: Path, name: str, data: Any, *, new: bool = False, source: str = "screen", note: str = ""
+) -> Workflow:
+    """Check and save a workflow (from the screens' JSON or a YAML file), and
+    keep it as a version (``fathom.core.workflow_versions``)."""
+    from fathom.core import workflow_versions
+
     wf = parse(from_screen(data), name)
     path = _path(home, name)
-    if new and path.exists():
-        raise WorkflowError(f"a workflow named {name!r} already exists")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".yaml.tmp")
-    tmp.write_text(wf.to_yaml(), encoding="utf-8")
-    os.replace(tmp, path)
+    with workflow_versions.saving:
+        if new and path.exists():
+            raise WorkflowError(f"a workflow named {name!r} already exists")
+        # What is there now, if it was edited in the file or is from before
+        # versions were kept, is a version of its own before it is replaced.
+        workflow_versions.sync(home, name)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".yaml.tmp")
+        tmp.write_text(wf.to_yaml(), encoding="utf-8")
+        os.replace(tmp, path)
+        workflow_versions.record(home, wf, source, note)
     return wf
 
 
 def delete(home: Path, name: str) -> None:
+    """Delete a workflow and its schedules. Its runs and versions stay, so
+    ``fathom workflow restore`` can bring it back."""
+    from fathom.core import workflow_schedules, workflow_versions
+
     path = _path(home, name)
     if not path.is_file():
         raise WorkflowError(f"no workflow named {name!r}")
+    workflow_versions.sync(home, name)
+    workflow_schedules.remove_all(home, name)
     path.unlink()
 
 
@@ -817,6 +839,20 @@ CREATE TABLE IF NOT EXISTS runs (
     error TEXT
 )
 """
+# Added later: a database from before gets the columns (its rows stay NULL).
+# The version of the workflow that ran, and the schedule that started it.
+_NEW_COLUMNS = {"version": "INTEGER", "schedule": "TEXT"}
+_VERSIONS_SCHEMA = """
+CREATE TABLE IF NOT EXISTS versions (
+    workflow TEXT NOT NULL,
+    n INTEGER NOT NULL,
+    saved TEXT NOT NULL,
+    source TEXT NOT NULL,
+    note TEXT NOT NULL,
+    definition TEXT NOT NULL,
+    PRIMARY KEY (workflow, n)
+)
+"""
 
 _db_lock = threading.Lock()
 
@@ -830,9 +866,24 @@ def _db(home: Path):
     conn = sqlite3.connect(path, check_same_thread=False, timeout=10)
     try:
         conn.execute(_SCHEMA)
+        conn.execute(_VERSIONS_SCHEMA)
+        _add_columns(conn)
         yield conn
     finally:
         conn.close()
+
+
+def _add_columns(conn: sqlite3.Connection) -> None:
+    have = {r[1] for r in conn.execute("PRAGMA table_info(runs)")}
+    for column, kind in _NEW_COLUMNS.items():
+        if column in have:
+            continue
+        try:
+            conn.execute(f"ALTER TABLE runs ADD COLUMN {column} {kind}")
+        except sqlite3.OperationalError as e:
+            # another Fathom process added it first
+            if "duplicate column" not in str(e):
+                raise
 
 
 @dataclass
@@ -847,6 +898,8 @@ class RunView:
     error: str | None = None
     dry: bool = False
     diagram: str = ""
+    version: int | None = None  # which version of the workflow ran
+    schedule: str | None = None  # the schedule that started it, if one did
 
     def to_json(self) -> dict[str, Any]:
         return asdict(self)
@@ -934,12 +987,22 @@ def _view(
     )
 
 
-def start(home: Path, session: Any, name: str, input_text: str = "", *, dry: bool = False) -> RunView:
+def start(
+    home: Path,
+    session: Any,
+    name: str,
+    input_text: str = "",
+    *,
+    dry: bool = False,
+    schedule: str | None = None,
+) -> RunView:
     """Start a run of the workflow ``name``. A dry run goes through every
     step at once (nothing goes out, approval stops don't wait) and keeps no
-    record."""
+    record. ``schedule`` is the schedule that started it, if one did."""
+    from fathom.core import workflow_versions
+
     input_text = _text(input_text, "the input", MAX_INPUT)
-    wf = load(home, name)
+    wf, version = (load(home, name), None) if dry else workflow_versions.load(home, name)
     _check_agents(home, wf)
     started = datetime.now().isoformat(timespec="seconds")
     if dry:
@@ -953,8 +1016,12 @@ def start(home: Path, session: Any, name: str, input_text: str = "", *, dry: boo
     run_id = new_run_id(name)
     with _db_lock, _db(home) as conn:
         conn.execute(
-            "INSERT INTO runs VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            (run_id, name, json.dumps(wf.to_json()), input_text, started, started, "running", None),
+            "INSERT INTO runs (run_id, workflow, definition, input, started, updated,"
+            " status, error, version, schedule) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                run_id, name, json.dumps(wf.to_json()), input_text, started, started,
+                "running", None, version, schedule,
+            ),
         )
         conn.commit()
     return _go(home, session, run_id, {"input": input_text})
@@ -963,7 +1030,7 @@ def start(home: Path, session: Any, name: str, input_text: str = "", *, dry: boo
 def _row(home: Path, run_id: str) -> tuple:
     with _db_lock, _db(home) as conn:
         row = conn.execute(
-            "SELECT workflow, definition, input, started, status, error FROM runs "
+            "SELECT workflow, definition, input, started, status, error, version, schedule FROM runs "
             "WHERE run_id = ?",
             (run_id,),
         ).fetchone()
@@ -981,7 +1048,7 @@ def _definition(name: str, definition: str) -> Workflow:
 def _go(home: Path, session: Any, run_id: str, value: Any) -> RunView:
     from langgraph.checkpoint.sqlite import SqliteSaver
 
-    name, definition, input_text, started, _status, _error = _row(home, run_id)
+    name, definition, input_text, started, _status, _error, version, schedule = _row(home, run_id)
     wf = _definition(name, definition)
     with _db(home) as conn:
         saver = SqliteSaver(conn)
@@ -994,7 +1061,9 @@ def _go(home: Path, session: Any, run_id: str, value: Any) -> RunView:
             (status, error, datetime.now().isoformat(timespec="seconds"), run_id),
         )
         conn.commit()
-    return _view(wf, run_id, state, status, started, input_text, error, dry=False)
+    out = _view(wf, run_id, state, status, started, input_text, error, dry=False)
+    out.version, out.schedule = version, schedule
+    return out
 
 
 def resume(home: Path, session: Any, run_id: str, decision: str = "continue") -> RunView:
@@ -1073,7 +1142,7 @@ def _mark_stopped(home: Path, session: Any, run_id: str) -> RunView:
 def view(home: Path, session: Any, run_id: str) -> RunView:
     from langgraph.checkpoint.sqlite import SqliteSaver
 
-    name, definition, input_text, started, status, error = _row(home, run_id)
+    name, definition, input_text, started, status, error, version, schedule = _row(home, run_id)
     wf = _definition(name, definition)
     with _db(home) as conn:
         graph = build_graph(
@@ -1081,6 +1150,7 @@ def view(home: Path, session: Any, run_id: str) -> RunView:
         )
         state = graph.get_state({"configurable": {"thread_id": run_id}})
     out = _view(wf, run_id, state, status, started, input_text, error, dry=False)
+    out.version, out.schedule = version, schedule
     if status == "stopped":
         out.waiting = None
     return out
@@ -1093,7 +1163,7 @@ def runs(home: Path, limit: int = MAX_RUNS_LISTED) -> list[dict[str, Any]]:
         return []
     with _db_lock, _db(home) as conn:
         rows = conn.execute(
-            "SELECT run_id, workflow, status, started, updated, input, error FROM runs "
+            "SELECT run_id, workflow, status, started, updated, input, error, version, schedule FROM runs "
             "ORDER BY started DESC, rowid DESC LIMIT ?",
             (max(1, min(limit, 500)),),
         ).fetchall()
@@ -1106,9 +1176,23 @@ def runs(home: Path, limit: int = MAX_RUNS_LISTED) -> list[dict[str, Any]]:
             "updated": r[4],
             "input": r[5],
             "error": r[6],
+            "version": r[7],
+            "schedule": r[8],
         }
         for r in rows
     ]
+
+
+def last_scheduled(home: Path) -> dict[str, dict[str, Any]]:
+    """The latest run each schedule started: id, status and when."""
+    if not (Path(home) / RUNS_DB).exists():
+        return {}
+    with _db_lock, _db(home) as conn:
+        rows = conn.execute(
+            "SELECT schedule, run_id, status, started FROM runs"
+            " WHERE schedule IS NOT NULL ORDER BY started, rowid"
+        ).fetchall()
+    return {r[0]: {"run_id": r[1], "status": r[2], "started": r[3]} for r in rows}
 
 
 def waiting_count(home: Path) -> int:

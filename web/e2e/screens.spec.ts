@@ -150,7 +150,11 @@ test("Settings → Workflows starts empty and offers a new one", async ({ page }
   await settingsTab(page, "Workflows");
   const body = page.locator(".settings-body");
   await expect(body).toContainText("No workflows yet");
-  await expect(body.getByRole("button", { name: "New workflow" })).toBeVisible();
+  await body.getByRole("button", { name: "New workflow" }).click();
+  await expect(body.getByLabel("Describe the workflow")).toBeVisible();
+  await expect(body.getByRole("button", { name: "Send" })).toBeDisabled();
+  await body.getByRole("button", { name: "Cancel" }).click();
+  await expect(body).toContainText("No workflows yet");
   expect(errors).toEqual([]);
 });
 

@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { api } from "../../api";
+import { useNames } from "../../naming";
 import { BackupCard } from "./Backup";
+import type { WfSchedule } from "./WorkflowSchedules";
 import { del, Field, SourcePill, Switch, useAction, useLoad } from "./common";
 
 type Routine = {
@@ -15,7 +17,7 @@ type Routine = {
   last_run: { at?: string; outcome?: string; thread?: string } | null;
 };
 
-const PRESETS: [string, string][] = [
+export const PRESETS: [string, string][] = [
   ["Weekdays 7:00", "0 7 * * 1-5"],
   ["Every day 8:00", "0 8 * * *"],
   ["Hourly, working hours", "0 9-18 * * 1-5"],
@@ -57,7 +59,7 @@ export function describeCron(expr: string): string | null {
 const NOT_TAKEN = "Saved. The scheduler did not take the change; restart fathom serve (see its log).";
 type Taken = { rescheduled?: boolean };
 
-const when = (iso: string | null | undefined) =>
+export const when = (iso: string | null | undefined) =>
   iso ? new Date(iso).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "—";
 
 function RoutineEditor({ r, onSaved }: { r: Routine; onSaved: (note?: string) => void }) {
@@ -216,6 +218,8 @@ function NewRoutine({
 
 export function Schedules() {
   const { data, error, reload } = useLoad<{ routines: Routine[]; missing: string[] }>("/settings/routines");
+  const flows = useLoad<{ schedules: WfSchedule[] }>("/workflow-schedules").data?.schedules ?? [];
+  const names = useNames();
   const [open, setOpen] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const { run, status, setMsg } = useAction();
@@ -279,6 +283,24 @@ export function Schedules() {
           </div>
         ))}
       </div>
+      {flows.length > 0 && (
+        <>
+          <h3 className="subhead">{names.workflows}</h3>
+          <p className="muted small">Change these on the workflow's card, in Settings → Workflows.</p>
+          <div className="list">
+            {flows.map((s) => (
+              <div key={s.id} className={`item ${s.enabled ? "" : "off"}`}>
+                <div className="item-head">
+                  <span className="name mono">{s.workflow}</span>
+                  <span className="sub">{s.problem ? `Can't run: ${s.problem}` : s.input}</span>
+                  <span className="pill">{describeCron(s.schedule) ?? s.schedule}</span>
+                  <span className="muted">{s.enabled ? `next ${when(s.next_run)}` : "off"}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
       <h3 className="subhead">Backup</h3>
       <BackupCard describe={describeCron} />
     </div>

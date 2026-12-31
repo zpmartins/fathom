@@ -1,6 +1,7 @@
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { api } from "../api";
 import { Digest } from "../components/Digest";
+import { Patch } from "../components/Patch";
 
 type FileChange = { path: string; status: string; added: number | null; removed: number | null; patch: string };
 type CommitDetails = {
@@ -15,23 +16,6 @@ type CommitDetails = {
 };
 
 const STATUS: Record<string, string> = { A: "added", M: "changed", D: "removed" };
-
-// One file's diff, without git's header lines; + and - lines coloured.
-function Patch({ text }: { text: string }) {
-  const all = text.split("\n");
-  const start = all.findIndex((l) => l.startsWith("@@"));
-  const lines = start < 0 ? [] : all.slice(start); // git's header lines go
-  if (!lines.length) return <div className="muted">No text changes (a binary file, or only its mode).</div>;
-  return (
-    <pre className="diff">
-      {lines.map((l, i) => (
-        <div key={i} className={l.startsWith("+") ? "add" : l.startsWith("-") ? "del" : l.startsWith("@@") ? "hunk" : ""}>
-          {l || " "}
-        </div>
-      ))}
-    </pre>
-  );
-}
 
 function CommitView({ sha, onUndone }: { sha: string; onUndone: (note: string) => void }) {
   const [data, setData] = useState<CommitDetails | null>(null);

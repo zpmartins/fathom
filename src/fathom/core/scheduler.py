@@ -13,7 +13,9 @@ Before ``daily-brief`` runs, today's agenda cache is refreshed
 (``fathom.core.agenda``), so the Today screen shows the day's calendar,
 and every minute a check sends a notice before each meeting on it
 (``fathom.core.prep``). Capture from email (``fathom.core.mail_capture``)
-checks the mailbox on its own schedule, with no model.
+checks the mailbox on its own schedule, with no model. Workflows on a timer
+(``workflow_schedules:``) run beside the routines, one at a time with them
+(``fathom.core.workflow_schedules``).
 """
 
 from __future__ import annotations
@@ -38,6 +40,7 @@ from fathom.core import (
     notify,
     prep,
     themes,
+    workflow_schedules,
 )
 from fathom.core.agenda import refresh_agenda
 from fathom.core.config import load_config
@@ -197,6 +200,8 @@ def sync_jobs(
         )
         if schedule
     }
+    workflow_jobs = workflow_schedules.wanted(cfg)
+    keep |= set(workflow_jobs)
     for job in scheduler.get_jobs():
         if job.id not in wanted and job.id not in keep:
             scheduler.remove_job(job.id)
@@ -305,6 +310,18 @@ def sync_jobs(
             args=[name],
             id=name,
             name=name,
+            max_instances=1,
+            coalesce=True,
+            misfire_grace_time=MISFIRE_GRACE_S,
+            replace_existing=True,
+        )
+    for job_id, (key, entry) in workflow_jobs.items():
+        # On the routines' executor: its steps are turns like a routine's.
+        scheduler.add_job(
+            functools.partial(workflow_schedules.scheduled_run, Path(home), key),
+            cron_trigger(entry.schedule),
+            id=job_id,
+            name=f"workflow {entry.workflow}",
             max_instances=1,
             coalesce=True,
             misfire_grace_time=MISFIRE_GRACE_S,

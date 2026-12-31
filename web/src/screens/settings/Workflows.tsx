@@ -8,6 +8,10 @@ import { Diagram } from "../../components/Diagram";
 import { DryRunSteps, type DryReport } from "../../components/DryRun";
 import { lower, useNames } from "../../naming";
 import { useAction, useLoad } from "./common";
+import { describeCron } from "./Schedules";
+import { WorkflowChat, type Proposal } from "./WorkflowChat";
+import { WorkflowSchedules, type WfSchedule } from "./WorkflowSchedules";
+import { WorkflowVersions } from "./WorkflowVersions";
 
 type Rule = { contains: string; go: string };
 export type WfStep = {
@@ -20,8 +24,8 @@ export type WfStep = {
   otherwise?: string | null;
   next?: string | null;
 };
-export type Workflow = { name: string; description: string; input_label: string; steps: WfStep[]; diagram?: string };
-type RunRow = { run_id: string; workflow: string; status: string; started: string; input: string; error: string | null };
+export type Workflow = { name: string; description: string; input_label: string; steps: WfStep[]; diagram?: string; version?: number };
+type RunRow = { run_id: string; workflow: string; status: string; started: string; input: string; error: string | null; version?: number | null; schedule?: string | null };
 type Result = { step: string; kind: string; agent: string | null; output: string; thread: string | null; report: DryReport | null };
 export type Run = {
   run_id: string;
@@ -34,6 +38,8 @@ export type Run = {
   error: string | null;
   dry: boolean;
   diagram: string;
+  version?: number | null;
+  schedule?: string | null;
 };
 type Listing = {
   workflows: Workflow[];
@@ -42,6 +48,7 @@ type Listing = {
   remotes?: string[];
   runs: RunRow[];
   waiting: number;
+  schedules?: WfSchedule[];
 };
 
 const STATUS_PILL: Record<string, string> = { done: "done", waiting: "waiting", stopped: "", failed: "error", running: "" };
@@ -109,7 +116,7 @@ export function Workflows() {
         <p className="muted small">
           A chain of agents: each agent step's reply feeds the next. A <b>{lower(names.approval_stop)}</b> waits until you say go on; a{" "}
           <b>branch</b> picks the next step from what the step before said. Every tool still follows your Run, Ask me or Block settings, and
-          a tool that asks shows in {names.waiting}. Each agent step is a model turn (it costs tokens); a <b>dry run</b> sends nothing out.
+          a tool that asks shows in {names.waiting}. Every save is kept as a version, and a workflow can run on a schedule. Each agent step is a model turn (it costs tokens); a <b>dry run</b> sends nothing out.
         </p>
       </section>
       {run && (
@@ -127,11 +134,13 @@ export function Workflows() {
           {e.name}.yaml doesn't load: {e.error}
         </div>
       ))}
-      {data.workflows.length === 0 && <p className="muted">No workflows yet. Press New workflow to draw one.</p>}
+      {data.workflows.length === 0 && <p className="muted">No workflows yet. Press New workflow to describe or draw one.</p>}
       {data.workflows.map((w) => (
         <WorkflowCard
           key={w.name}
           wf={w}
+          schedules={(data.schedules ?? []).filter((s) => s.workflow === w.name)}
+          onChanged={reload}
           onEdit={() => {
             setIsNew(false);
             setEditing(w);
@@ -153,7 +162,11 @@ export function Workflows() {
               {data.runs.slice(0, 10).map((r) => (
                 <tr key={r.run_id}>
                   <td>{new Date(r.started).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</td>
-                  <td className="mono">{r.workflow}</td>
+                  <td>
+                    <span className="mono">{r.workflow}</span>
+                    {r.version && <span className="muted"> v{r.version}</span>}
+                    {r.schedule && <span className="muted"> · on schedule</span>}
+                  </td>
                   <td>
                     <span className={`pill ${STATUS_PILL[r.status] ?? ""}`}>{r.status}</span>
                   </td>
@@ -172,8 +185,23 @@ export function Workflows() {
   );
 }
 
-function WorkflowCard({ wf, onEdit, onRun, onDeleted }: { wf: Workflow; onEdit: () => void; onRun: (r: Run) => void; onDeleted: () => void }) {
+function WorkflowCard({
+  wf,
+  schedules,
+  onEdit,
+  onRun,
+  onDeleted,
+  onChanged,
+}: {
+  wf: Workflow;
+  schedules: WfSchedule[];
+  onEdit: () => void;
+  onRun: (r: Run) => void;
+  onDeleted: () => void;
+  onChanged: () => void;
+}) {
   const [input, setInput] = useState("");
+  const [history, setHistory] = useState(false);
   const { busy, run, status } = useAction();
 
   async function start(dry: boolean) {
@@ -182,7 +210,7 @@ function WorkflowCard({ wf, onEdit, onRun, onDeleted }: { wf: Workflow; onEdit: 
   }
 
   async function remove() {
-    if (!window.confirm(`Delete the workflow ${wf.name}? Its past runs stay.`)) return;
+    if (!window.confirm(`Delete the workflow ${wf.name}${schedules.length ? " and its schedules" : ""}? Its past runs and versions stay.`)) return;
     const ok = await run(() => api(`/workflows/${encodeURIComponent(wf.name)}`, { method: "DELETE" }));
     if (ok) onDeleted();
   }
@@ -191,8 +219,13 @@ function WorkflowCard({ wf, onEdit, onRun, onDeleted }: { wf: Workflow; onEdit: 
     <section className="card wf-card">
       <div className="card-title">
         <span className="mono">{wf.name}</span>
-        <span className="muted small">{wf.steps.length} steps</span>
+        <span className="muted small">
+          {wf.steps.length} steps{wf.version ? ` · version ${wf.version}` : ""}
+        </span>
         <span className="spacer" />
+        <button aria-expanded={history} onClick={() => setHistory(!history)}>
+          Versions
+        </button>
         <button onClick={onEdit} disabled={busy}>
           Edit
         </button>
@@ -217,6 +250,8 @@ function WorkflowCard({ wf, onEdit, onRun, onDeleted }: { wf: Workflow; onEdit: 
         </button>
       </div>
       {status}
+      <WorkflowSchedules name={wf.name} inputLabel={wf.input_label} schedules={schedules} onChanged={onChanged} />
+      {history && <WorkflowVersions name={wf.name} current={wf.version ?? 0} onRestored={onChanged} />}
     </section>
   );
 }
@@ -236,6 +271,8 @@ export function RunPanel({ run, onChange, onClose }: { run: Run; onChange: (r: R
       <div className="card-title">
         <span>{run.dry ? "Dry run of" : "Run of"}</span>
         <span className="mono">{run.workflow}</span>
+        {run.version && <span className="muted small">version {run.version}</span>}
+        {run.schedule && <span className="muted small">started on schedule</span>}
         <span className={`pill ${STATUS_PILL[run.status] ?? ""}`}>{run.status}</span>
         <span className="spacer" />
         <button className="link" onClick={onClose}>
@@ -343,8 +380,13 @@ export function WorkflowEditor({
   const names = useNames();
   const [wf, setWf] = useState<Workflow>(() => structuredClone(initial));
   const [check, setCheck] = useState<{ ok: boolean; error: string | null; diagram?: string } | null>(null);
+  // What the chat brought in: how to go back, and a schedule to add on Save.
+  const [before, setBefore] = useState<{ wf: Workflow; timed: Proposal["schedule"]; fromChat: boolean; key: string } | null>(null);
+  const [fromChat, setFromChat] = useState(false);
+  const [timed, setTimed] = useState<Proposal["schedule"]>(null);
   const { busy, run, status } = useAction();
-  const body = { description: wf.description, input_label: wf.input_label, steps: wf.steps };
+  const definition = (w: Omit<Workflow, "name">) => ({ description: w.description, input_label: w.input_label, steps: w.steps });
+  const body = definition(wf);
   const key = JSON.stringify(body);
 
   useEffect(() => {
@@ -374,9 +416,20 @@ export function WorkflowEditor({
   // A step can only go to a step below it.
   const later = (i: number) => wf.steps.slice(i + 1).map((s) => s.id);
 
+  function replace(p: Proposal) {
+    if (!p.workflow) return;
+    setBefore({ wf, timed, fromChat, key: JSON.stringify(definition(p.workflow)) });
+    setWf({ ...p.workflow, name: wf.name.trim() || (isNew ? (p.name ?? "") : "") });
+    setTimed(p.schedule ?? timed); // a later answer says nothing about an earlier one
+    setFromChat(true);
+  }
+
   async function save() {
     const ok = await run(() =>
-      api(`/workflows/${encodeURIComponent(wf.name.trim())}`, { method: "PUT", body: { data: body, new: isNew } }),
+      api(`/workflows/${encodeURIComponent(wf.name.trim())}`, {
+        method: "PUT",
+        body: { data: body, new: isNew, source: fromChat ? "chat" : "screen", schedule: timed },
+      }),
     );
     if (ok) onDone();
   }
@@ -414,7 +467,27 @@ export function WorkflowEditor({
             </small>
           </label>
         </div>
+        {timed && (
+          <div className="row small wf-timed">
+            Saving also adds a schedule: runs {describeCron(timed.schedule) ?? timed.schedule}
+            {timed.input && ` with “${timed.input}”`}
+            <button onClick={() => setTimed(null)}>Leave it out</button>
+          </div>
+        )}
       </section>
+      <WorkflowChat
+        current={body}
+        name={isNew ? null : wf.name}
+        onReplace={replace}
+        canUndo={before?.key === key} // edited since: undoing would lose that
+        onUndo={() => {
+          if (!before) return;
+          setWf(before.wf);
+          setTimed(before.timed);
+          setFromChat(before.fromChat);
+          setBefore(null);
+        }}
+      />
       <div className="wf-editor-body">
         <ol className="wf-steps">
           {wf.steps.map((s, i) => (

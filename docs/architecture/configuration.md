@@ -211,7 +211,18 @@ State in `<home>/issue-todos.json` (0600). In dummy mode a dummy tracker answers
 
 ## Workflows
 
-Agent workflows ([F-043](../features/F-043-agent-workflows.md)) are files in `<home>/workflows/<name>.yaml` (the name: small letters, digits and dashes). Keys: `description`, `input` (what the Run box asks for) and `steps`, a list of up to 20 steps, each with an `id` and one of: `prompt` (an agent step; `agent:` names an enabled agent, else Fathom answers), `approval` (a stop that waits for the owner, with its question) or `branch` (a list of `{contains, go}` rules, with `otherwise`). `next` (or a branch's `go`/`otherwise`) names a later step or `end`; the default is the step below. Prompts can use `{{input}}` and `{{<earlier agent step>}}`. Runs and their checkpoints are in `<home>/workflows.sqlite` (0600). Settings → Workflows writes the same files; `fathom workflow check FILE` checks one.
+Agent workflows ([F-043](../features/F-043-agent-workflows.md)) are files in `<home>/workflows/<name>.yaml` (the name: small letters, digits and dashes). Keys: `description`, `input` (what the Run box asks for) and `steps`, a list of up to 20 steps, each with an `id` and one of: `prompt` (an agent step; `agent:` names an enabled agent, else Fathom answers), `approval` (a stop that waits for the owner, with its question) or `branch` (a list of `{contains, go}` rules, with `otherwise`). `next` (or a branch's `go`/`otherwise`) names a later step or `end`; the default is the step below. Prompts can use `{{input}}` and `{{<earlier agent step>}}`. Runs and their checkpoints are in `<home>/workflows.sqlite` (0600). Settings → Workflows writes the same files; `fathom workflow check FILE` checks one. Every version of a workflow is kept in the same database.
+
+`workflow_schedules:` in `config.yaml` runs workflows on a timer while `fathom serve` runs. Settings → Workflows and `fathom workflow schedule` write it; each entry has a short name of its own (`WorkflowScheduleCfg`):
+
+```yaml
+workflow_schedules:
+  status-update-3f2a:
+    workflow: status-update
+    schedule: "0 16 * * 5"        # crontab, like a routine's
+    input: the Kelp weekly sync   # optional: what each run starts with
+    enabled: false                # optional: keep it, but don't run it
+```
 
 ## Naming styles
 

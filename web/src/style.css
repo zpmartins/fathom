@@ -1269,6 +1269,25 @@ table.models td > .newform { margin: 4px 0 12px; }
 .wf-step .row, .wf-rules .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .wf-step .row select { width: auto; flex: 0 0 auto; }
 .wf-rules .row input { flex: 1; width: auto; min-width: 8em; }
+/* Building a workflow by chat, its versions and its schedules (F-043) */
+.wf-editor > .card { margin-bottom: 12px; }
+.wf-chat { display: grid; gap: 8px; }
+.wf-chat-log { max-height: 60vh; overflow-y: auto; display: grid; gap: 8px; }
+.wf-said { border-left: 3px solid var(--tide); padding: 4px 10px; display: grid; gap: 6px; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.wf-said.you { border-left-color: var(--line); color: var(--muted); }
+.wf-chat textarea { width: 100%; }
+.wf-chat .diagram-svg svg { max-height: 320px; width: auto; display: block; margin: 0 auto; }
+.wf-changes { margin: 0; padding-left: 18px; }
+.wf-chat .row, .wf-timed, .wf-schedules .row, .wf-versions .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.wf-ask { padding: 4px 0; }
+.wf-timed { margin-top: 8px; }
+.wf-schedules, .wf-versions { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; display: grid; gap: 8px; }
+.wf-schedules .warning { flex-basis: 100%; }
+.wf-add-schedule { justify-self: start; }
+.wf-schedule-form { display: grid; gap: 8px; }
+.wf-versions ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.wf-version { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 12px; align-items: start; }
+@media (max-width: 900px) { .wf-version { grid-template-columns: 1fr; } }
 /* Remote agents over A2A (F-042) */
 .remote-agents { margin-top: 16px; }
 .remote-agent { border-top: 1px solid var(--line); padding: 10px 0; display: grid; gap: 4px; }

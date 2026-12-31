@@ -14,6 +14,7 @@ import typer
 import yaml
 from rich.console import Console
 
+from fathom.core import workflow_schedules, workflow_versions
 from fathom.core import workflows as wfm
 from fathom.core.config import fathom_home
 
@@ -88,7 +89,7 @@ def register(
     @clean_errors
     def new_cmd(name: str = typer.Argument(..., help="small-letters-and-dashes")) -> None:
         """Save the example workflow under NAME, to edit from there."""
-        wf = wfm.save(fathom_home(), name, yaml.safe_load(wfm.EXAMPLE), new=True)
+        wf = wfm.save(fathom_home(), name, yaml.safe_load(wfm.EXAMPLE), new=True, source="command")
         _say(Console(), f"Saved {wfm.workflows_dir(fathom_home()) / (wf.name + '.yaml')}")
 
     @workflow_app.command("check")
@@ -104,7 +105,7 @@ def register(
             raise wfm.WorkflowError(f"not valid YAML: {e}") from None
         name = path.stem
         wf = (
-            wfm.save(fathom_home(), name, data)
+            wfm.save(fathom_home(), name, data, source="command")
             if save_it
             else wfm.parse(data, name)
         )
@@ -120,6 +121,65 @@ def register(
         console = Console()
         _say(console, wf.to_yaml())
         _say(console, wf.mermaid())
+
+    @workflow_app.command("versions")
+    @clean_errors
+    def versions_cmd(
+        name: str,
+        n: int = typer.Argument(None, help="Show this version: its text and its difference."),
+    ) -> None:
+        """A workflow's versions, newest first, with what changed in each."""
+        console = Console()
+        if n is not None:
+            shown = workflow_versions.detail(fathom_home(), name, n)
+            _say(console, shown["text"])
+            if shown["diff"]:
+                _say(console, f"Changed since version {n - 1}:\n{shown['diff']}")
+            return
+        for v in workflow_versions.listing(fathom_home(), name):
+            source = f"{v['source']} of {v['note']}" if v["note"] else v["source"]
+            _say(console, f"{v['n']:>3}  {v['saved']}  ({source})  {'; '.join(v['changes'])}")
+
+    @workflow_app.command("restore")
+    @clean_errors
+    def restore_cmd(name: str, n: int) -> None:
+        """Save an earlier version again, as the newest one (also of a
+        deleted workflow)."""
+        workflow_versions.restore(fathom_home(), name, n)
+        _say(Console(), f"{name} is version {n} again; the versions after it are kept.")
+
+    @workflow_app.command("schedule")
+    @clean_errors
+    def schedule_cmd(
+        name: str,
+        cron: str = typer.Argument(..., help='When, as cron: "0 16 * * 5" is Fridays at 16:00.'),
+        text: str = typer.Option("", "--input", help="What each run starts with."),
+    ) -> None:
+        """Run a workflow by itself while `fathom serve` runs."""
+        key = workflow_schedules.add(fathom_home(), name, cron, text)
+        _say(Console(), f"Saved as {key}. A running `fathom serve` takes it up when it restarts.")
+
+    @workflow_app.command("schedules")
+    @clean_errors
+    def schedules_cmd() -> None:
+        """The workflows on a timer."""
+        console = Console()
+        found = workflow_schedules.listing(fathom_home())
+        if not found:
+            _say(console, "No workflow is on a timer. Add one with: fathom workflow schedule NAME CRON")
+        for s in found:
+            when = f"next {s['next_run']}" if s["enabled"] else "off"
+            about = f"  input: {s['input']}" if s["input"] else ""
+            _say(console, f"{s['id']}  {s['workflow']}  {s['schedule']}  {when}{about}")
+            if s["problem"]:
+                _say(console, f"  can't run: {s['problem']}")
+
+    @workflow_app.command("unschedule")
+    @clean_errors
+    def unschedule_cmd(key: str = typer.Argument(..., help="From `fathom workflow schedules`.")) -> None:
+        """Take one schedule away."""
+        workflow_schedules.remove(fathom_home(), key)
+        _say(Console(), f"Removed {key}. A running `fathom serve` takes it up when it restarts.")
 
     @workflow_app.command("run")
     @clean_errors

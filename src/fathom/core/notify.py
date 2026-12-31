@@ -75,6 +75,13 @@ def target(cfg: NotifyCfg, secrets: Secrets) -> tuple[str | None, str | None]:
 
 def message(routine: str, outcome: str) -> str:
     """The notice text for one routine outcome: names only, no vault content."""
+    if routine.startswith("workflow:"):
+        name = routine.removeprefix("workflow:")
+        what = {
+            "waiting": "is waiting for you (your check, an approval or a question).",
+            "error": "failed. See Settings → Workflows.",
+        }.get(outcome, "finished.")
+        return f"the workflow {name} {what}"
     if outcome == "waiting":
         return f"{routine} is waiting for you (an approval or a question)."
     if outcome == "error" and routine == "fathom:backup":
@@ -167,15 +174,20 @@ def _save_state(home: Path, state: dict[str, list]) -> None:
     tmp.replace(path)
 
 
-def announce(home: Path, routine: str, outcome: str, thread: str | None) -> Sent:
+def announce(
+    home: Path, routine: str, outcome: str, thread: str | None, key: str | None = None
+) -> Sent:
     """What the scheduler calls after a run: ``send``, at most once per
     ``(outcome, thread)`` for ``waiting`` and ``error``, within ``DEADLINE_S``.
+    ``key`` is what that is remembered under (default: the routine), for one
+    that runs on several schedules.
 
     Never raises."""
     home = Path(home)
     try:
         state = _state(home)
-        last = state.get(routine)
+        key = key or routine
+        last = state.get(key)
         if outcome in ONCE and last == [outcome, thread]:
             return Sent(False, "already announced")
         result: list[Sent] = []
@@ -191,9 +203,9 @@ def announce(home: Path, routine: str, outcome: str, thread: str | None) -> Sent
             return Sent(False, "took too long")
         sent = result[0]
         if sent.ok and outcome in ONCE:
-            state[routine] = [outcome, thread]
+            state[key] = [outcome, thread]
         elif outcome not in ONCE:
-            state.pop(routine, None)  # a later wait or failure is news again
+            state.pop(key, None)  # a later wait or failure is news again
         else:
             return sent
         _save_state(home, state)
