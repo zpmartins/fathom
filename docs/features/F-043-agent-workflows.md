@@ -8,14 +8,14 @@
 | **Decisions** | None |
 
 ## Summary
-The owner draws a **workflow**: a chain of steps where one agent's reply feeds the next. A step is one of three kinds:
+The owner draws a **workflow**, or describes it in words and lets a chat build it: a chain of steps where one agent's reply feeds the next. A step is one of four kinds:
 
 - an **agent step** sends a prompt to one of Fathom's agents (or to Fathom itself);
 - a **remote agent step** sends a message to a trusted agent elsewhere over A2A ([F-042](F-042-remote-agents-a2a.md)), asking you first unless that agent is set to Run;
 - an **approval stop** ("your check", "hold point") waits until the owner says **Go on** or **Stop here**;
 - a **branch** picks the next step from words in the reply of the step before it.
 
-Workflows run locally on LangGraph, the graph library Fathom's agents already use. Settings → **Workflows** draws and runs them; `fathom workflow` does the same in a terminal.
+Workflows run locally on LangGraph, the graph library Fathom's agents already use. Settings → **Workflows** draws and runs them; `fathom workflow` does the same in a terminal. Every save is kept as a **version**, and a workflow can run on one or more **schedules**.
 
 ## Why
 Some work is always the same chain: read a meeting's notes, draft a status update, let the owner read it, file it. Doing it in chat means typing the same three requests and copying replies between them. A workflow keeps the chain, keeps the owner's check in the middle, and every step still follows the owner's tool settings.
@@ -23,6 +23,9 @@ Some work is always the same chain: read a meeting's notes, draft a status updat
 ## User stories
 - As the owner, I draw "status update" once: gather the notes, draft, my check, file. On Friday I type the meeting's name and press Run.
 - As the owner, when the notes say a project is blocked, the workflow writes me a note about it and doesn't draft a cheerful update.
+- As the owner, I describe a workflow in a sentence, look at what the chat proposes, and decide whether it replaces what I had.
+- As the owner, I see how a workflow changed over time, and go back to an earlier version.
+- As the owner, I have the status update start by itself every Friday, and find it waiting at my check.
 - As the owner, I try a new workflow as a dry run first: every agent step runs as a dry run, so nothing is written or sent.
 
 Video: [Workflows](https://zpmartins.github.io/fathom/watch/#6-workflows) (2:58).
@@ -66,6 +69,20 @@ Settings → **Workflows** → **New workflow** or **Edit**: each step is a card
 
 ![Drawing a workflow](../guide/images/workflows/3-editor-light.png)
 
+### Building it by chat
+
+**Describe it**, at the top of the same page, builds or changes the workflow from a description. Each message is one call to the default model (it costs tokens and counts in Usage, outside any agent). It has no tools and reads nothing from the vault: it sees the conversation, the definition on the page, the names and descriptions of your agents, and the workflow's schedules.
+
+![The chat proposes a workflow and asks before it replaces the definition](../guide/images/workflows/4-chat-light.png)
+
+- The answer shows what would change, the new diagram, and **Replace the current definition?** with **Replace it** and **Keep mine**. **Undo** puts the earlier definition back, as long as you have not edited the new one.
+- Nothing is saved until you press **Save**.
+- A follow-up ("make my check come first") works on what is on the page and remembers the conversation. The conversation is gone when you leave the page.
+- The model may ask a question back when it can't make a sensible workflow yet.
+- Its definition goes through the same check as a drawn one, and must name agents you have. One that fails goes back to the model once with the reason; if it fails again, the page says why and offers nothing to replace.
+- "Every Friday at 16:00" in the description suggests a schedule, which is added when you save. You can leave it out.
+- In dummy mode it answers with the example workflow and calls no model.
+
 The same workflow as a file, `<home>/workflows/status-update.yaml`:
 
 ```yaml
@@ -92,6 +109,27 @@ steps:
 
 `agent: <name>` on an agent step sends it to that agent (it must be enabled); without it, Fathom itself answers. `next:` sends a step somewhere other than the step below; a branch uses `otherwise:` instead (default: the step below).
 
+## Versions
+
+Each save that changes something keeps the whole workflow as a numbered version. **Versions** on a workflow's card lists them, newest first: when, where it came from (saved on the page, built by chat, edited in the file, saved in a terminal, restored) and what changed, in words. **Open** shows the difference line by line and the diagram. **Restore** saves an earlier version again as the newest one, so no version is ever lost.
+
+![A workflow's versions, with the difference of one](../guide/images/workflows/5-versions-light.png)
+
+A file edited by hand becomes a version when Fathom next reads it: when it is listed, run or saved over. Each run says which version it ran. Deleting a workflow keeps its versions: `fathom workflow restore <name> <version>` brings it back.
+
+## Schedules
+
+**Add a schedule** on a workflow's card runs it by itself: when (a cron time, with common ones to pick) and the input each run starts with. A workflow can have several, for example one for each project. The switch turns one off without removing it. Settings → Schedules lists them too.
+
+![A workflow with a schedule](../guide/images/workflows/6-schedule-light.png)
+
+- They run while `fathom serve` runs, one at a time with the routines, in the computer's local time.
+- A scheduled run is the same as pressing **Run**: tools follow your settings, and it stops at your check and shows in **Waiting for you**.
+- While a schedule's last run still waits for you, that schedule starts no new one.
+- When `notify:` is set, a run that waits or fails sends the same notice as a routine, once.
+- A workflow that can't run (a missing agent, say) says so on its schedule and in `fathom doctor`.
+- Deleting a workflow removes its schedules.
+
 ## Command line
 
 ```bash
@@ -103,7 +141,14 @@ fathom workflow run status-update "the Kelp weekly sync" [--dry-run] [--json]
 fathom workflow continue <run> [--stop]
 fathom workflow runs
 fathom workflow status <run>
+fathom workflow versions status-update [2]      # what changed in each version, or one of them
+fathom workflow restore status-update 1         # save version 1 again as the newest
+fathom workflow schedule status-update "0 16 * * 5" --input "the Kelp weekly sync"
+fathom workflow schedules
+fathom workflow unschedule <schedule>
 ```
+
+A running `fathom serve` takes up a schedule changed in the terminal when it restarts; one changed on the page applies at once.
 
 ## Where things are
 
@@ -111,9 +156,11 @@ fathom workflow status <run>
 |---|---|
 | Workflows | `<home>/workflows/<name>.yaml`: settings, so agents can't read or change them (ADR-0016) |
 | Runs | `<home>/workflows.sqlite` (0600): one row per run with its workflow, and the LangGraph checkpoints |
+| Versions | `<home>/workflows.sqlite`, table `versions` |
+| Schedules | `workflow_schedules:` in `config.yaml` ([configuration](../architecture/configuration.md#workflows)) |
 | Step conversations | `state.sqlite`, threads `workflow-<name>-<time>-<id>-<step>` |
-| Code | `core/workflows.py`, `web/workflows_api.py`, `cli/workflow.py`, `web/src/screens/settings/Workflows.tsx` |
-| API | `GET /api/workflow-runs/waiting` (runs at an approval stop), `GET /api/workflows`, `POST /api/workflows/preview`, `PUT`/`DELETE /api/workflows/{name}`, `POST /api/workflows/{name}/run`, `GET`/`POST /api/workflow-runs/{run}` |
+| Code | `core/workflows.py`, `core/workflow_versions.py`, `core/workflow_schedules.py`, `core/workflow_assist.py`, `web/workflows_api.py`, `cli/workflow.py`, `web/src/screens/settings/Workflow*.tsx` |
+| API | `GET /api/workflow-runs/waiting` (runs at an approval stop), `GET /api/workflows`, `POST /api/workflows/preview`, `PUT`/`DELETE /api/workflows/{name}`, `POST /api/workflows/{name}/run`, `GET`/`POST /api/workflow-runs/{run}`, `POST /api/workflows/assist` (the chat), `GET /api/workflows/{name}/versions[/{n}]`, `POST /api/workflows/{name}/versions/{n}/restore`, `POST /api/workflows/{name}/schedules`, `GET /api/workflow-schedules`, `PUT`/`DELETE /api/workflow-schedules/{id}` |
 
 ## Acceptance criteria
 - [x] A workflow of agent steps, approval stops and branches is checked (names, links forward only, known `{{step}}`s) and drawn as a diagram.
@@ -123,8 +170,13 @@ fathom workflow status <run>
 - [x] A dry run goes through every step with nothing written or sent and keeps no record.
 - [x] A failed step can be tried again; a waiting run is not changed by editing the file.
 - [x] Settings → Workflows draws, saves, runs and continues workflows; `fathom workflow` does the same.
+- [x] A description in the chat gives a checked definition; it replaces the one on the page only after **Replace it**, and nothing is saved before **Save**.
+- [x] Every save that changes something is a version with what changed in words; any version can be restored; a file edited by hand is kept before it is saved over.
+- [x] A schedule runs a workflow with its input, stops at approval stops, starts no second run while one waits, and sends a notice once.
+- [ ] Owner live check: describe a workflow to a real model in the chat, use its answer and save it.
 - [ ] Owner live check: run the example workflow against a real model on the demo vault.
 
-## Not in this first cut
-- Steps that run at the same time (parallel branches), loops, and a schedule for a workflow (a routine can ask Fathom to run one later, once item 15 gives agents a way to call workflows).
+## Not included
+- Steps that run at the same time (parallel branches) and loops.
+- A run at one single time: schedules repeat.
 - Drag-and-drop drawing on a canvas: the step cards and the live diagram cover the same ground.

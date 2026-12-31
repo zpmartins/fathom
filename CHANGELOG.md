@@ -4,6 +4,9 @@ All notable changes to the product. Newest first.
 
 ## Unreleased
 
+- **Build a workflow by describing it.** Settings → Workflows → **Describe it** takes a sentence ("read a meeting's notes, draft a status update, let me check it, then file it"), shows the workflow it would make and what changes, and asks before it replaces the current definition. Ask for changes the same way; nothing is saved until you press Save. Each message is one call to your default model. [F-043](docs/features/F-043-agent-workflows.md)
+- **Every version of a workflow is kept.** **Versions** on a workflow shows each save, what changed in words and line by line, and restores an earlier one. Files edited by hand are kept too, and each run says which version it ran. Also `fathom workflow versions` and `fathom workflow restore`.
+- **Workflows can run on a schedule.** **Add a schedule** on a workflow: when, and the input each run starts with; a workflow can have several. A scheduled run stops at your checks and shows in Waiting for you, and while it waits no new one starts. Also `fathom workflow schedule`, `schedules` and `unschedule`; `fathom doctor` says when a scheduled workflow can't run.
 - **Docs:** choosing a demo video on the front page now starts it, in a small player page (`docs/watch/`) served by GitHub Pages. Before, it opened the file's page on GitHub.
 - **Docs:** a new demo video, just for fun: a day with a made-up pirate crew, in the Pirates theme.
 - **Internal:** Mermaid 13 draws the diagrams, and five Python libraries are newer. Diagrams look a little different (squarer lines, no shadows); your diagram source does not change.

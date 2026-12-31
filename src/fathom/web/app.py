@@ -1356,7 +1356,7 @@ def create_app(
     api.include_router(today_router(state, run_turn))
     api.include_router(drafts_router(state, run_turn))
     api.include_router(network_router(state))
-    api.include_router(workflows_router(state))
+    api.include_router(workflows_router(state, on_routines_changed))
     api.include_router(names_router(state))
     api.include_router(remote_agents_router(state))
     api.include_router(import_router(state, run_turn, lambda: secret_values(home)))

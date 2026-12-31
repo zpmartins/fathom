@@ -487,9 +487,21 @@ Some work is always the same chain: gather, draft, let you read it, file it. Set
 
 ![A workflow and its diagram](images/workflows/1-card-light.png)
 
+Or say it in words: in **Describe it**, on the same page, write "read a meeting's notes, draft a status update, let me check it, then file it". The chat shows the workflow it would make and asks **Replace the current definition?** Nothing changes until you press **Replace it**, and nothing is saved until **Save**. Ask for changes the same way. Each message is one call to your default model.
+
+![The chat proposes a workflow](images/workflows/4-chat-light.png)
+
 Type the input (a meeting's name, say) and press **Run**. Each agent step is a normal chat turn under your approvals, so a tool that asks shows in Waiting for you; answer it, then press **Continue** on the run. A run that waits at your check also shows in Waiting for you. Try a new workflow with **Dry run** first: nothing is written or sent.
 
 ![A run waiting at your check](images/workflows/2-run-light.png)
+
+**Add a schedule** runs a workflow by itself, for example every Friday at 16:00 with "the Kelp weekly sync". It runs while `fathom serve` runs, and stops at your check like any other run.
+
+![A workflow with a schedule](images/workflows/6-schedule-light.png)
+
+**Versions** shows every save and what changed in it. **Restore** brings an earlier one back as the newest.
+
+![A workflow's versions](images/workflows/5-versions-light.png)
 
 In a terminal: `fathom workflow new status-update` saves an example to start from, `fathom workflow run status-update "the Kelp weekly sync"`, then `fathom workflow continue <run>`. See [F-043](../features/F-043-agent-workflows.md).
 

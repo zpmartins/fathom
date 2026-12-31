@@ -250,6 +250,29 @@ class RoutineCfg(BaseModel):
         return v
 
 
+class WorkflowScheduleCfg(BaseModel):
+    """When a workflow runs by itself (F-043): the workflow, a crontab
+    schedule and the input each run starts with."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    workflow: str = Field(min_length=1, max_length=40)
+    schedule: str
+    input: str = Field(default="", max_length=4000)
+    enabled: bool = True
+
+    @field_validator("schedule")
+    @classmethod
+    def _valid_cron(cls, v: str) -> str:
+        from fathom.core.cron import cron_trigger
+
+        try:
+            cron_trigger(v)
+        except ValueError as exc:
+            raise ValueError(f"invalid cron expression {v!r}: {exc}") from None
+        return v
+
+
 class DigestCfg(BaseModel):
     """The weekly "what changed" digest (``fathom.core.digest``)."""
 
@@ -694,6 +717,8 @@ class FathomConfig(BaseModel):
     orchestrator: OrchestratorCfg = Field(default_factory=OrchestratorCfg)
     search: SearchCfg = Field(default_factory=SearchCfg)  # pyright: ignore[reportArgumentType] (pydantic model with all defaults)
     routines: dict[str, RoutineCfg] = Field(default_factory=dict)
+    # Workflows on a timer, by a short name of the schedule's own (F-043).
+    workflow_schedules: dict[str, WorkflowScheduleCfg] = Field(default_factory=dict)
     mcp_server: dict[str, Any] = Field(default_factory=lambda: {"expose": ["read"]})
     web: WebCfg = Field(default_factory=WebCfg)
     notify: NotifyCfg = Field(default_factory=NotifyCfg)

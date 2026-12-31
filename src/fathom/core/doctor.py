@@ -676,6 +676,7 @@ def _running(home: Path, cfg: FathomConfig) -> list[Check]:
                 ),
             )
         )
+    out.extend(_workflow_schedules(home))
     try:
         import sqlite_vec
 
@@ -1040,6 +1041,27 @@ def fathom_command() -> str:
 
 
 _FATHOM_WORD = re.compile(r"(?<![\w/.-])fathom (?=[a-z]|--dummy )")
+
+
+def _workflow_schedules(home: Path) -> list[Check]:
+    """Workflows on a timer; no line when there are none."""
+    from fathom.core.workflow_schedules import listing
+
+    on = [s for s in listing(home) if s["enabled"]]
+    if not on:
+        return []
+    bad = [f"{s['workflow']} ({s['problem']})" for s in on if s["problem"]]
+    names = ", ".join(sorted({s["workflow"] for s in on}))
+    return [
+        Check(
+            "workflow-schedules",
+            "Running",
+            "Workflows on a timer",
+            "warn" if bad else "ok",
+            f"can't run: {'; '.join(bad)}" if bad else f"{len(on)} on a timer ({names})",
+            "Settings → Workflows" if bad else "",
+        )
+    ]
 
 
 def _mail_capture(home: Path, cfg: FathomConfig) -> list[Check]:

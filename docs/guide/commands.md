@@ -47,6 +47,7 @@ fathom mcp                                            # Fathom's read tools for 
 - `fathom approvals list` / `fathom approvals explain <tool>` / `fathom approvals tools`: inspect the approval policy and every tool's decision
 - `fathom systems list`: registered corporate systems, and whether each key is set
 - `fathom routines list`: routines with their schedule; add your own as `~/.fathom/routines/<name>.md`
+- `fathom workflow list`: agent workflows; `run <name>`, `versions <name>` and `restore <name> <version>`, `schedule <name> "<cron>"` and `schedules` ([F-043](../features/F-043-agent-workflows.md))
 - `fathom prep [<event>]`: what to know before your next meeting (or a given one), from the vault; `--ai` for an agent-written brief
 - `fathom agents list`: list agents; `fathom agents new -d "what it should do"`: draft a new agent from a sentence (tools, schedule, approval rules), review it and create it (`-t <template>`, `--ai`); `fathom agents import|export|copy`: share, register or duplicate one
 - `fathom config show` / `fathom config check`: inspect and validate the configuration
