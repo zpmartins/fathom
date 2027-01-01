@@ -170,6 +170,15 @@ def test_front_page_videos_open_the_player():
     assert (docs / ".nojekyll").exists()  # Pages serves docs/ as it is
 
 
+def test_site_root_opens_the_player():
+    """Without docs/index.html the root of the Pages site is a 404."""
+    docs = ROOT / "docs"
+    page = (docs / "index.html").read_text(encoding="utf-8")
+    assert 'http-equiv="refresh" content="0; url=watch/"' in page
+    assert '<a href="watch/">' in page  # for a browser that does not follow it
+    assert (docs / "watch" / "index.html").exists()
+
+
 def test_docs_name_demo_videos_as_the_player_does():
     """A link to one video uses its title and length; a count of them is right."""
     page = (ROOT / "docs" / "watch" / "index.html").read_text(encoding="utf-8")
