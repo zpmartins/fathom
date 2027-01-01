@@ -8,6 +8,7 @@ All notable changes to the product. Newest first.
 - **Every version of a workflow is kept.** **Versions** on a workflow shows each save, what changed in words and line by line, and restores an earlier one. Files edited by hand are kept too, and each run says which version it ran. Also `fathom workflow versions` and `fathom workflow restore`.
 - **Workflows can run on a schedule.** **Add a schedule** on a workflow: when, and the input each run starts with; a workflow can have several. A scheduled run stops at your checks and shows in Waiting for you, and while it waits no new one starts. Also `fathom workflow schedule`, `schedules` and `unschedule`; `fathom doctor` says when a scheduled workflow can't run.
 - **Docs:** choosing a demo video on the front page now starts it, in a small player page (`docs/watch/`) served by GitHub Pages. Before, it opened the file's page on GitHub.
+- **Fixed:** the root address of the GitHub Pages site showed a 404. It now opens the demo videos.
 - **Docs:** a new demo video, just for fun: a day with a made-up pirate crew, in the Pirates theme.
 - **Internal:** Mermaid 13 draws the diagrams, and five Python libraries are newer. Diagrams look a little different (squarer lines, no shadows); your diagram source does not change.
 - **Docs:** a new demo video about workflows: the kinds of steps, making one, a dry run, a run with a branch, and examples.
